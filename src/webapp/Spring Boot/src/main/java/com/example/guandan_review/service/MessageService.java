@@ -10,4 +10,5 @@ import java.util.List;
 public interface MessageService extends IService<Message> {
     MessageResp sendMessage(Long userId, MessageSendReq req);
     List<MessageResp> getConversationMessages(Long conversationId, Long userId);
+    void deleteByConversationId(Long conversationId);
 }

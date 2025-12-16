@@ -1,6 +1,7 @@
 package com.example.guandan_review.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.guandan_review.dto.MessageSendReq;
 import com.example.guandan_review.dto.MessageResp;
@@ -147,5 +148,14 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                     return resp;
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByConversationId(Long conversationId) {
+        LambdaUpdateWrapper<Message> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Message::getConversationId, conversationId)
+                .set(Message::getIsDeleted, 1);
+        baseMapper.update(null, updateWrapper);
     }
 }

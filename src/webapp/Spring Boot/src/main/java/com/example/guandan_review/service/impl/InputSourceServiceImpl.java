@@ -1,6 +1,7 @@
 package com.example.guandan_review.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.guandan_review.dto.*;
 import com.example.guandan_review.entity.Conversation;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,16 +57,14 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
     @Autowired
     private RestTemplate restTemplate;
 
-    public void createInputSource(Integer maxSeq, Long conversationId, SourceType sourceType, Object originalContent, String parsedText, String sourceName) {
-        Integer sequence = maxSeq + 1;
-
+    public void createInputSource(Integer maxSeq, Long conversationId, SourceType sourceType, Object originalContent, String parsedText, String sourceName, String content) {
         InputSource inputSource = new InputSource();
         inputSource.setConversationId(conversationId);
         inputSource.setSourceType(sourceType);
         inputSource.setOriginalContent(originalContent);
         inputSource.setParsedText(parsedText);
         inputSource.setSourceName(sourceName);
-        inputSource.setSequence(sequence);
+        inputSource.setSequence(maxSeq);
         inputSource.setIsDeleted(0);
 
         inputSourceMapper.insert(inputSource);
@@ -72,8 +72,8 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         Message userMessage = new Message();
         userMessage.setConversationId(conversationId);
         userMessage.setSenderType(SenderType.USER);
-        userMessage.setContent("");
-        userMessage.setSequence(sequence);
+        userMessage.setContent(content==null ? "": content);
+        userMessage.setSequence(maxSeq);
         userMessage.setSendTime(LocalDateTime.now());
         userMessage.setInputSourceId(inputSource.getId());
         messageMapper.insert(userMessage);
@@ -127,9 +127,12 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
             MessageSendReq msgReq=req.getMessageSendReq();
             Integer maxSeq = messageMapper.findMaxSequenceByConversationId(msgReq.getConversationId());
             Integer userSeq = (maxSeq == null || maxSeq < 0) ? 0 : maxSeq + 1;
-            createInputSource(userSeq, msgReq.getConversationId(), SourceType.FILE, fileAccessUrl, parsedText, originalFilename);
+            createInputSource(userSeq, msgReq.getConversationId(), SourceType.FILE, fileAccessUrl, parsedText, originalFilename, msgReq.getContent());
             msgReq.setContent(parsedText);
             String modelReply = callModelApiByRestTemplate(msgReq);
+            if (modelReply == null || modelReply.isEmpty()) {
+                return CommonResp.fail("模型调用失败");
+            }
             Message modelMsg=createModelMessage(userSeq, msgReq, modelReply);
 
             MessageResp resp = new MessageResp();
@@ -227,5 +230,14 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         } else {
             return "非文本文件";
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByConversationId(Long conversationId) {
+        LambdaUpdateWrapper<InputSource> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(InputSource::getConversationId, conversationId)
+                .set(InputSource::getIsDeleted, 1);
+        baseMapper.update(null, updateWrapper);
     }
 }
