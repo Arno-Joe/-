@@ -10,7 +10,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Data
-@TableName("Operation_log")
+@TableName("OperationLog")
 public class OperationLog {
     @TableId(type = IdType.AUTO)
     private Long id;

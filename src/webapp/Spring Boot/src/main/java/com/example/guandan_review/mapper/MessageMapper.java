@@ -29,7 +29,7 @@ public interface MessageMapper extends BaseMapper<Message> {
 
     @Select("SELECT m.*, i.source_name as fileName, i.original_content as fileUrl " +
             "FROM Message m " +
-            "LEFT JOIN Input_source i ON m.input_source_id = i.id AND i.is_deleted = 0 " +
+            "LEFT JOIN InputSource i ON m.input_source_id = i.id AND i.is_deleted = 0 " +
             "WHERE m.conversation_id = #{conversationId} AND m.is_deleted = 0 " +
             "ORDER BY m.sequence ASC")
     List<Message> findByConversationIdWithInputSource(Long conversationId);

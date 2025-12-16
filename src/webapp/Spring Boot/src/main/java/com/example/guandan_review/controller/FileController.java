@@ -1,13 +1,13 @@
 package com.example.guandan_review.controller;
 
+import com.alibaba.fastjson2.JSON;
 import com.example.guandan_review.dto.*;
 import com.example.guandan_review.service.InputSourceService;
-import jakarta.annotation.Resource;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
@@ -25,8 +25,19 @@ public class FileController {
 
     @PostMapping("/upload")
     public CommonResp<MessageResp> uploadFile(
-            @Valid @RequestBody FileUploadReq req) {
-        return inputSourceService.dealFileUpload(uploadPath, fileAccessPrefix, req);
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("messageSendReq") String messageSendReqJson) {
+        try {
+            MessageSendReq messageSendReq = JSON.parseObject(messageSendReqJson, MessageSendReq.class);
+
+            FileUploadReq req = new FileUploadReq();
+            req.setFile(file);
+            req.setMessageSendReq(messageSendReq);
+
+            return inputSourceService.dealFileUpload(uploadPath, fileAccessPrefix, req);
+        } catch (Exception e) {
+            return CommonResp.fail("文件上传失败：" + e.getMessage());
+        }
     }
 
     @GetMapping("/preview/{inputSourceId}")

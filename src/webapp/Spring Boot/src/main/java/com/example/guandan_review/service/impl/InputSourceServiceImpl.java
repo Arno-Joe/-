@@ -72,7 +72,7 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         Message userMessage = new Message();
         userMessage.setConversationId(conversationId);
         userMessage.setSenderType(SenderType.USER);
-        userMessage.setContent(null);
+        userMessage.setContent("");
         userMessage.setSequence(sequence);
         userMessage.setSendTime(LocalDateTime.now());
         userMessage.setInputSourceId(inputSource.getId());

@@ -7,7 +7,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Data
-@TableName("Input_source")
+@TableName("InputSource")
 public class InputSource {
     @TableId(type = IdType.AUTO)
     private Long id;
