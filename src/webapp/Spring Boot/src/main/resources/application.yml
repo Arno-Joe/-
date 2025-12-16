@@ -1,0 +1,44 @@
+server:
+  port: 8082
+
+spring:
+  datasource:
+    url: jdbc:mysql://113.44.158.129:3306/guandan_review_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: qsrwb
+    password: Qsrwb*123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 50MB
+
+mybatis-plus:
+  type-aliases-package: com.example.guandan_review.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      id-type: auto
+
+logging:
+  level:
+    com.example.guandan_review.mapper: DEBUG
+    org.apache.ibatis: DEBUG
+
+model:
+  api-url: http://116.205.114.148:8081/api/guandan/chat
+
+jwt:
+  secret: guandan_review_platform_gd_qsrwb_1234567890
+  expire: 604800
+
+file:
+  upload:
+    path: /opt/guandan/upload/
+  allowed-types: .txt,.json
+  max-size: 20
+  access-prefix: /api/file/
