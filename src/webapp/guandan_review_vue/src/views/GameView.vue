@@ -70,6 +70,7 @@
           <div class="text-center mb-4">
             <div class="text-yellow-300 font-bold">上一手出牌：{{ PrePlayerName }}</div>
             <div class="text-white mt-1">{{ currentCardType }}</div>
+            <div class="text-white mt-1">{{ LastCard }}</div>
           </div>
 
           <!-- 出牌历史 -->
@@ -82,10 +83,10 @@
               <div class="action-buttons">
                 <button
                     @click="playCards"
-                    :disabled="selectedCards.size === 0"
+                    :disabled="selectedCards.size === 0 || !isRightType "
                     :class="[
               'btn-play',
-              selectedCards.size > 0 ? 'enabled' : 'disabled'
+              selectedCards.size > 0 && isRightType ? 'enabled' : 'disabled'
             ]"
                 >
                   出牌
@@ -193,6 +194,33 @@
     >
       返回首页
     </button>
+    <!-- 自定义确认弹窗 -->
+    <div v-show="showConfirmModal" class="fixed inset-0 flex items-center justify-center z-50 bg-black/50 backdrop-blur-sm">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 transform transition-all duration-300 ease-in-out"
+           :class="showConfirmModal ? 'opacity-100 scale-100' : 'opacity-0 scale-95'">
+        <div class="p-6">
+          <!-- 弹窗标题 -->
+          <h3 class="text-xl font-bold text-gray-800 mb-4">{{ confirmModal.title }}</h3>
+          <!-- 弹窗内容 -->
+          <p class="text-gray-600 mb-6">{{ confirmModal.content }}</p>
+          <!-- 按钮组 -->
+          <div class="flex justify-end space-x-3">
+            <button
+                @click="handleConfirmCancel"
+                class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2"
+            >
+              {{ confirmModal.cancelText || '取消' }}
+            </button>
+            <button
+                @click="handleConfirmOk"
+                class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+            >
+              {{ confirmModal.confirmText || '确认' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -213,9 +241,35 @@ export default {
     const selectedCards = ref(new Set())
     const playHistory = ref([])
     const currentCardType = ref('无')
+    const preCardType = ref('无')
+    const isRightType = ref(true)
+    const LastCard = ref('无')
+    const passes = ref(0)
+    const lastCardValue = ref([])
+
+
+    const showConfirmModal = ref(false)
+    const confirmModal = ref({
+      title: '确认操作',
+      content: '',
+      confirmText: '确认',
+      cancelText: '取消',
+      onConfirm: null,
+      onCancel: null
+    })
+
+
+
     
     // 玩家手牌（模拟数据）
     const gameState = ref({
+      me: [],
+      next: [],
+      opposite: [],
+      previous: []
+    })
+
+    const initial_GameState = ref({
       me: [],
       next: [],
       opposite: [],
@@ -266,22 +320,69 @@ export default {
     // 生命周期
     onMounted(() => {
       loadGameState()
-      // 模拟一些初始手牌
       if (myHand.value.length === 0) {
         simulateInitialHands()
       }
     })
     
     // 方法
-    function loadGameState() {
-      const savedState = localStorage.getItem('cardGameState')
-      if (savedState) {
-        gameState.value = JSON.parse(savedState)
+
+
+    const handleConfirmCancel = () => {
+      showConfirmModal.value = false
+      if (typeof confirmModal.value.onCancel === 'function') {
+        confirmModal.value.onCancel()
+      }
+      resetConfirmModal()
+    }
+
+    const handleConfirmOk = () => {
+      showConfirmModal.value = false
+      if (typeof confirmModal.value.onConfirm === 'function') {
+        confirmModal.value.onConfirm()
+      }
+      resetConfirmModal()
+    }
+
+    const resetConfirmModal = () => {
+      confirmModal.value = {
+        title: '确认操作',
+        content: '',
+        confirmText: '确认',
+        cancelText: '取消',
+        onConfirm: null,
+        onCancel: null
       }
     }
-    
+
+    const showCustomConfirm = (options) => {
+      confirmModal.value = {
+        title: options.title || '确认操作',
+        content: options.content || '',
+        confirmText: options.confirmText || '确认',
+        cancelText: options.cancelText || '取消',
+        onConfirm: options.onConfirm || null,
+        onCancel: options.onCancel || null
+      }
+      showConfirmModal.value = true
+    }
+
+    function loadGameState() {
+
+        const savedState = localStorage.getItem('cardGameState')
+        const savedInitialState = localStorage.getItem('cardGameState')
+        if (savedState !== null) {
+          gameState.value = JSON.parse(savedState)
+        }
+        if (savedInitialState !== null) {
+          initial_GameState.value = JSON.parse(savedInitialState)
+        }
+        //initial.value = false
+
+      sortAllPlayersHands();
+    }
+
     function simulateInitialHands() {
-      // 模拟一些初始手牌用于演示
       gameState.value = {
         me: [
           { suit: 'hearts', rank: 'A', displayText: 'A♥' },
@@ -304,6 +405,44 @@ export default {
         ]
       }
     }
+
+    function sortAllPlayersHands() {
+      // 定义牌面大小映射
+      const RANK_ORDER = {
+        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
+        'joker-black': 15, 'joker-red': 16
+      }
+
+      // 对每个玩家的手牌进行排序
+      const players = ['me', 'next', 'opposite', 'previous']
+      players.forEach(player => {
+        if (gameState.value[player] && gameState.value[player].length > 0) {
+          gameState.value[player].sort((a, b) => {
+            // 先按牌面大小排序
+            // 级牌特殊处理
+            const isALevel = a.rank === levelCard.value;
+            const isBLevel = b.rank === levelCard.value;
+
+            if (isALevel && !isBLevel) return 1;  // A是级牌，B不是，A排前面
+            if (!isALevel && isBLevel) return -1;   // B是级牌，A不是，B排前面
+            if (isALevel && isBLevel) {
+              // 两张都是级牌，按花色排序
+              const suitOrder = { 'spades': 1, 'hearts': 2, 'diamonds': 3, 'clubs': 4 };
+              return (suitOrder[a.suit] || 5) - (suitOrder[b.suit] || 5);
+            }
+            const rankDiff = (RANK_ORDER[a.rank] || 0) - (RANK_ORDER[b.rank] || 0)
+            if (rankDiff !== 0) {
+              return rankDiff
+            }
+            // 如果牌面相同，按花色排序（黑桃>红心>方块>梅花）
+            const suitOrder = { 'spades': 1, 'hearts': 2, 'diamonds': 3, 'clubs': 4 }
+            return (suitOrder[a.suit] || 5) - (suitOrder[b.suit] || 5)
+          })
+        }
+      })
+    }
+
     
     function getHandCount(player) {
       return gameState.value[player]?.length || 0
@@ -326,6 +465,148 @@ export default {
           selectedCards.value.add(index)
         }
       }
+      testType();
+    }
+
+
+    function cardTypeCompare(card1, card2){
+      const RANK_ORDER = {
+        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
+        'joker-black': 15, 'joker-red': 16
+      };
+      let index = 0;
+      while (
+          (card1[index].suit === 'hearts' && card1[index].rank === levelCard.value )
+          || (card2[index].suit === 'hearts' && card2[index].rank === levelCard.value )
+          ){
+        if(index < card1.length - 1) {
+          index++;
+        }else{
+          break
+        }
+      }
+      const rank1 = RANK_ORDER[card1[0].rank] || 0;
+      const rank2 = RANK_ORDER[card2[0].rank] || 0;
+
+      if (rank1 > rank2) {
+        return card2[0].rank !== levelCard.value;
+      } else {
+        return card1[0].rank === levelCard.value;
+      }
+
+    }
+
+
+
+    function isLarger(card1, card2, cardType){
+      const RANK_ORDER = {
+        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
+        'joker-black': 15, 'joker-red': 16
+      };
+
+      if (cardType === '单张') {
+        const rank1 = RANK_ORDER[card1[0].rank] || 0;
+        const rank2 = RANK_ORDER[card2[0].rank] || 0;
+
+        if (rank1 > rank2) {
+          return card2[0].rank !== levelCard.value;
+        } else {
+          return card1[0].rank === levelCard.value;
+        }
+      }else if(cardType === '对子'){
+        return cardTypeCompare(card1, card2)
+      }else if(cardType === '三同张' || cardType === '钢板' || cardType === '三带二'){
+        return cardTypeCompare(card1, card2)
+      }else if(cardType === '连对'){
+        return cardTypeCompare(card1, card2)
+      }else if(cardType === '顺子' || cardType === '同花顺'){
+        return cardTypeCompare(card1, card2)
+      }else if(cardType === '天王炸弹'){
+        return true
+      }else{
+        if(card1.length === card2.length){
+          return cardTypeCompare(card1, card2)
+        }else{
+          return card1.length > card2.length
+        }
+      }
+    }
+/*
+    function testType(){
+      const currentPlayerHand = getCurrentPlayerHand();
+      const selectedCardsArray = Array.from(selectedCards.value)
+          .sort((a, b) => a - b)
+          .map(index => currentPlayerHand[index]);
+
+      const cardType = identifyCardType(selectedCardsArray);
+      if(cardType === '未知' ){
+        isRightType.value = false;
+      } else {
+        if(preCardType === '无'){
+          isRightType.value = true;
+        } else if(cardType.includes('炸') || cardType.includes('同花顺')) {
+          isRightType.value = true;
+        }
+        // 其他情况需要比较牌型是否一致
+        else if(cardType !== preCardType.value) {
+          isRightType.value = false;
+        }
+        else {
+          isRightType.value = true;
+        }
+      }
+
+        if(isRightType.value === true && preCardType.value !== '无'){
+          if(lastCardValue){
+            if(isLarger(selectedCardsArray, lastCardValue.value, preCardType)){
+              isRightType.value = true;
+            }else{
+              isRightType.value = false;
+            }
+          }
+        }
+
+
+    }*/
+
+    function testType(){
+      const currentPlayerHand = getCurrentPlayerHand();
+      const selectedCardsArray = Array.from(selectedCards.value)
+          .sort((a, b) => a - b)
+          .map(index => currentPlayerHand[index]);
+
+      const cardType = identifyCardType(selectedCardsArray);
+      if(cardType === '未知' ){
+        isRightType.value = false;
+        return;
+      }
+
+      // 如果还没有出过牌（第一手牌）
+      if(preCardType.value === '无'){
+        isRightType.value = true;
+        return;
+      }
+
+      // 如果要出的牌是炸弹或同花顺，可以直接出
+    /*  if(cardType.includes('炸') || cardType.includes('同花顺')) {
+        isRightType.value = true;
+        return;
+      }*/
+
+      // 其他情况需要比较牌型是否一致
+      if(cardType !== preCardType.value) {
+        isRightType.value = false;
+        return;
+      }
+
+      // 牌型一致时，比较牌的大小
+      if(lastCardValue.value && lastCardValue.value.length > 0){
+        isRightType.value = isLarger(selectedCardsArray, lastCardValue.value, preCardType.value);
+      } else {
+        isRightType.value = true;
+      }
     }
 
 
@@ -345,7 +626,10 @@ export default {
       // 识别牌型
       const cardType = identifyCardType(cards)
       currentCardType.value = cardType
-
+      if(currentCardType === '未知'){
+        alert('请选择正确的牌型！');
+        return;
+      }
       // 记录出牌历史
       playHistory.value.push({
         player: currentPlayerName.value,
@@ -354,6 +638,8 @@ export default {
         type: cardType,
         timestamp: new Date().toLocaleTimeString()
       })
+      lastCardValue.value = cards;
+      LastCard.value = lastCards(cards);
 
       // 从手牌中移除（根据当前玩家）
       removeCardsFromPlayer(currentPlayer.value, cards)
@@ -367,6 +653,16 @@ export default {
       // 保存游戏状态
       saveGameState()
     }
+
+    function lastCards(cards) {
+      let cardText = '';
+      for(let i = 0; i < cards.length; i++){
+        cardText += cards[i].displayText || cards[i].rank;
+        cardText += ' '
+      }
+      return cardText;
+    }
+
 
     function getCurrentPlayerHand() {
       switch(currentPlayer.value) {
@@ -412,11 +708,21 @@ export default {
       })
       
       currentCardType.value = '过牌'
+      passes.value += 1;
       nextTurn()
     }
     
     function nextTurn() {
       PrePlayer.value = currentPlayer.value;
+      if(currentCardType.value !== '过牌') {
+        preCardType.value = currentCardType.value;
+      }
+      if(passes.value >= 3){
+        preCardType.value = '无'
+        currentCardType.value = '无'
+        passes.value = 0;
+        lastCardValue.value = null;
+      }
       const players = ['me', 'next', 'opposite', 'previous']
       const currentIndex = players.indexOf(currentPlayer.value)
       currentPlayer.value = players[(currentIndex + 1) % players.length]
@@ -567,9 +873,20 @@ export default {
             if (!hasJoker) {
               // 钢板（两个三张）
               if (values.length === 2 &&
-                  ((counts[0] + wcCount) === 3 && (counts[1] + (wcCount - (counts[0] === 3 ? 0 : 3 - counts[0]))) === 3) &&
+                  (((counts[0] + wcCount) === 3 || counts[0] === 3) && (counts[1] + (wcCount - (counts[0] === 3 ? 0 : 3 - counts[0]))) === 3) &&
                   Math.abs(values[0] - values[1]) === 1) {
                 return '钢板';
+              }
+              if (values.length === 3 ){
+                if(Math.abs(values[0] - values[1])+Math.abs(values[1] - values[2])+Math.abs(values[2] - values[0])===4){
+                  if(wcCount === 2 && counts[0] !== 3){
+                    return '连对'
+                  }else if(wcCount === 1 && counts[0] !== 3){
+                    return '连对'
+                  }else if(wcCount === 0 && counts[0] === 2){
+                    return '连对'
+                  }
+                }
               }
             }
             break;
@@ -618,16 +935,37 @@ export default {
     }
     
     function endGame() {
-      if (confirm('确定要结束当前游戏吗？')) {
-        router.push('/chat')
-      }
+      showCustomConfirm({
+        title: '结束游戏',
+        content: '确定要结束当前游戏吗？',
+        confirmText: '确认结束',
+        cancelText: '取消',
+        onConfirm: () => {
+          router.push('/chat')
+        }
+      });
+      //if (confirm('确定要结束当前游戏吗？')) {
+      //router.push('/chat')
+      //}
     }
     
     function restartGame() {
-      if (confirm('确定要重新开始游戏吗？当前游戏进度将丢失。')) {
-        localStorage.removeItem('cardGameState')
-        location.reload()
-      }
+      showCustomConfirm({
+        title: '重新开始',
+        content: '确定要重新开始游戏吗？当前游戏进度将丢失。',
+        confirmText: '重新开始',
+        cancelText: '取消',
+        onConfirm: () => {
+          localStorage.setItem('cardGameState', JSON.stringify(initial_GameState.value))
+          location.reload()
+        }
+      });
+     // if (confirm('确定要重新开始游戏吗？当前游戏进度将丢失。')) {
+        //localStorage.removeItem('cardGameState')
+      //  localStorage.setItem('cardGameState', JSON.stringify(initial_GameState.value))
+        //simulateInitialHands()
+       // location.reload()
+      //}
     }
     
     function goHome() {
@@ -640,8 +978,11 @@ export default {
       selectedCards,
       playHistory,
       currentCardType,
+      isRightType,
+      LastCard,
       currentPlayerName,
       PrePlayerName,
+      preCardType,
       myHand,
       next,
       opposite,
@@ -655,15 +996,22 @@ export default {
       generateTrainingData,
       endGame,
       restartGame,
-      goHome
+      goHome,
+      // 弹窗相关
+      showConfirmModal,
+      confirmModal,
+      handleConfirmOk,
+      handleConfirmCancel
+
     }
   }
 }
 </script>
 
 <style scoped>
+
 .game-view {
-  background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%);  min-height: 100vh;  position: relative;}
+  background: linear-gradient(135deg, #add8e6 0%, #87ceeb 100%);  min-height: 100vh;  position: relative;}
 
 .game-container {
   display: grid;
@@ -673,7 +1021,8 @@ export default {
   max-width: 1400px;
   margin: 0 auto;
   padding: 20px;
-  height: calc(100vh - 200px);
+  height: auto;
+  /* calc(100vh - 200px) */
 }
 
 .player-area {
