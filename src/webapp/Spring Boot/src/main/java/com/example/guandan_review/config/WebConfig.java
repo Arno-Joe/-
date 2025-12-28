@@ -17,6 +17,11 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/user/login", "/user/register");
+                .excludePathPatterns(
+                        "/user/login",
+                        "/user/register"
+                )
+                .excludePathPatterns("/doc.html","/webjars/**", "/swagger-resources"
+                        , "/swagger-resources/**", "/v3/**", "/favicon.ico", "Mozilla/**");
     }
 }

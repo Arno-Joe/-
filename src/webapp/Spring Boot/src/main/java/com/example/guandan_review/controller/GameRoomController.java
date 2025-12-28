@@ -1,0 +1,62 @@
+package com.example.guandan_review.controller;
+
+import com.example.guandan_review.dto.CommonResp;
+import com.example.guandan_review.entity.RoomInfo;
+import com.example.guandan_review.service.GameRoomService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/game/room")
+public class GameRoomController {
+    @Autowired
+    private GameRoomService gameRoomService;
+
+    @PostMapping("/create")
+    public CommonResp<String> createRoom(@RequestParam Long userId, @RequestParam String userName) {
+        String roomId = gameRoomService.createRoom(userId, userName);
+        return CommonResp.success(roomId);
+    }
+
+    @PostMapping("/join")
+    public CommonResp<Boolean> joinRoom(@RequestParam String roomId, @RequestParam Long userId, @RequestParam String userName) {
+        boolean success = gameRoomService.joinRoom(roomId, userId, userName);
+        if (success) {
+            return CommonResp.success();
+        } else {
+            return CommonResp.fail("加入房间失败（房间不存在/人数已满/游戏中）");
+        }
+    }
+
+    @PostMapping("/ready")
+    public CommonResp<RoomInfo> updateReady(@RequestParam String roomId, @RequestParam Long userId, @RequestParam boolean isReady) {
+        RoomInfo room = gameRoomService.updatePlayerReady(roomId, userId, isReady);
+        return CommonResp.success(room);
+    }
+
+    @GetMapping("/info")
+    public CommonResp<RoomInfo> getRoomInfo(@RequestParam String roomId) {
+        RoomInfo room = gameRoomService.getRoomInfo(roomId);
+        if (room != null) {
+            return CommonResp.success(room);
+        } else {
+            return CommonResp.fail("房间不存在");
+        }
+    }
+
+    @PostMapping("/start")
+    public CommonResp<RoomInfo> startGame(@RequestParam String roomId) {
+        try {
+            RoomInfo room = gameRoomService.startGame(roomId);
+            return CommonResp.success(room);
+        } catch (RuntimeException e) {
+            return CommonResp.fail(e.getMessage());
+        }
+    }
+
+    @PostMapping("/end")
+    public CommonResp<Void> endGame(@RequestParam String roomId) {
+        gameRoomService.endGame(roomId);
+        return CommonResp.success();
+    }
+}

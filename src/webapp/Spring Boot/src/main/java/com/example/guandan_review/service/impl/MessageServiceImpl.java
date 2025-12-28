@@ -138,6 +138,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
                     if (message.getInputSourceId() != null && message.getFileName() != null) {
                         resp.setIsFileMessage(true);
+                        resp.setInputSourceId(message.getInputSourceId());
                         resp.setFileName(message.getFileName());
                         resp.setFileUrl(message.getFileUrl());
                         String fileName = message.getFileName();
