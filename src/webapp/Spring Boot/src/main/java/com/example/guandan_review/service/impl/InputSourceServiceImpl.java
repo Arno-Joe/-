@@ -35,6 +35,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
+import com.example.guandan_review.util.FileNameEncodeUtils;
 
 @Service
 public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, InputSource> implements InputSourceService {
@@ -122,9 +123,9 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
             }
             file.transferTo(destFile);
             String fileAccessUrl = fileAccessPrefix + newFileName;
-            String parsedText = parseFileContent(destFile);
 
             MessageSendReq msgReq=req.getMessageSendReq();
+            String parsedText = parseFileContent(destFile,msgReq.getContent());
             Integer maxSeq = messageMapper.findMaxSequenceByConversationId(msgReq.getConversationId());
             Integer userSeq = (maxSeq == null || maxSeq < 0) ? 0 : maxSeq + 1;
             createInputSource(userSeq, msgReq.getConversationId(), SourceType.FILE, fileAccessUrl, parsedText, originalFilename, msgReq.getContent());
@@ -157,10 +158,10 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         Path path = Paths.get(uploadPath, actualFilePath);
         UrlResource resource = new UrlResource(path.toUri());
         if (resource.exists()) {
+            String encodedDisposition = FileNameEncodeUtils.encodeDisposition("inline", inputSource.getSourceName());
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .header(HttpHeaders.CONTENT_DISPOSITION,
-                            "inline; filename=\"" + inputSource.getSourceName() + "\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, encodedDisposition)
                     .body(resource);
         } else {
             throw new RuntimeException("文件不存在");
@@ -177,10 +178,10 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         Path path = Paths.get(uploadPath, actualFilePath);
         UrlResource resource = new UrlResource(path.toUri());
         if (resource.exists()) {
+            String encodedDisposition = FileNameEncodeUtils.encodeDisposition("attachment", inputSource.getSourceName());
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .header(HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=\"" + inputSource.getSourceName() + "\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, encodedDisposition)
                     .body(resource);
         } else {
             throw new RuntimeException("文件不存在");
@@ -214,7 +215,7 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         }
     }
 
-    private String parseFileContent(File file) {
+    private String parseFileContent(File file,String content) {
         if (file.getName().endsWith(".txt") || file.getName().endsWith(".json")) {
             try (FileReader reader = new FileReader(file);
                  BufferedReader br = new BufferedReader(reader)) {
@@ -223,7 +224,7 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
                 while ((line = br.readLine()) != null) {
                     sb.append(line);
                 }
-                return sb.toString();
+                return content==null?(sb.toString()):(content+"\n"+sb);
             } catch (IOException e) {
                 return "文件解析失败：" + e.getMessage();
             }

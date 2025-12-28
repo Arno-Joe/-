@@ -1,0 +1,220 @@
+package com.example.guandan_review.service.impl;
+
+import com.alibaba.fastjson.JSON;
+import com.example.guandan_review.entity.Player;
+import com.example.guandan_review.entity.RoomInfo;
+import com.example.guandan_review.service.GameRoomService;
+import com.example.guandan_review.util.CardUtils;
+import com.example.guandan_review.util.RedisLockUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+@Service
+public class GameRoomServiceImpl implements GameRoomService {
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+    @Autowired
+    private RedisLockUtils redisLockUtils;
+
+    private static final String ROOM_PREFIX = "game:room:";
+    private static final long ROOM_EXPIRE_HOURS = 4;
+
+    @Override
+    public String createRoom(Long userId, String userName) {
+        String roomId = UUID.randomUUID().toString().substring(0, 6);
+        RoomInfo room = new RoomInfo();
+        room.setRoomId(roomId);
+        room.setOwnerId(userId);
+        Player owner = new Player();
+        owner.setUserId(userId);
+        owner.setUserName(userName);
+        owner.setReady(false);
+        room.getPlayers().add(owner);
+        stringRedisTemplate.opsForValue().set(
+                ROOM_PREFIX + roomId,
+                JSON.toJSONString(room),
+                ROOM_EXPIRE_HOURS,
+                TimeUnit.HOURS
+        );
+        return roomId;
+    }
+
+    @Override
+    public boolean joinRoom(String roomId, Long userId, String userName) {
+        String roomKey = ROOM_PREFIX + roomId;
+        if (!redisLockUtils.lock(roomId, 5)) {
+            throw new RuntimeException("操作太频繁，请稍后重试");
+        }
+
+        try {
+            String roomStr = stringRedisTemplate.opsForValue().get(roomKey);
+            if (roomStr == null) {
+                return false;
+            }
+
+            RoomInfo room = JSON.parseObject(roomStr, RoomInfo.class);
+            if (room.getStatus() != RoomInfo.RoomStatus.WAIT) {
+                return false;
+            }
+            if (room.getPlayers().size() >= 4) {
+                return false;
+            }
+            boolean isJoined = room.getPlayers().stream().anyMatch(p -> p.getUserId().equals(userId));
+            if (isJoined) {
+                return true;
+            }
+
+            Player player = new Player();
+            player.setUserId(userId);
+            player.setUserName(userName);
+            player.setReady(false);
+            room.getPlayers().add(player);
+
+            stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);
+            return true;
+        } finally {
+            redisLockUtils.unlock(roomId);
+        }
+    }
+
+    @Override
+    public RoomInfo updatePlayerReady(String roomId, Long userId, boolean isReady) {
+        String roomKey = ROOM_PREFIX + roomId;
+        if (!redisLockUtils.lock(roomId, 5)) {
+            throw new RuntimeException("操作太频繁，请稍后重试");
+        }
+
+        try {
+            String roomStr = stringRedisTemplate.opsForValue().get(roomKey);
+            if (roomStr == null) {
+                throw new RuntimeException("房间不存在");
+            }
+
+            RoomInfo room = JSON.parseObject(roomStr, RoomInfo.class);
+            room.getPlayers().stream()
+                    .filter(p -> p.getUserId().equals(userId))
+                    .findFirst()
+                    .ifPresent(p -> p.setReady(isReady));
+
+            stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);
+            return room;
+        } finally {
+            redisLockUtils.unlock(roomId);
+        }
+    }
+
+    @Override
+    public RoomInfo getRoomInfo(String roomId) {
+        String roomStr = stringRedisTemplate.opsForValue().get(ROOM_PREFIX + roomId);
+        return roomStr == null ? null : JSON.parseObject(roomStr, RoomInfo.class);
+    }
+
+    @Override
+    public RoomInfo startGame(String roomId) {
+        String roomKey = ROOM_PREFIX + roomId;
+        if (!redisLockUtils.lock(roomId, 5)) {
+            throw new RuntimeException("操作太频繁，请稍后重试");
+        }
+
+        try {
+            String roomStr = stringRedisTemplate.opsForValue().get(roomKey);
+            if (roomStr == null) {
+                throw new RuntimeException("房间不存在");
+            }
+
+            RoomInfo room = JSON.parseObject(roomStr, RoomInfo.class);
+            if (room.getStatus() != RoomInfo.RoomStatus.WAIT) {
+                throw new RuntimeException("当前房间无法开始游戏");
+            }
+            if (room.getPlayers().size() != 4) {
+                throw new RuntimeException("需要4人才能开始游戏");
+            }
+            boolean allReady = room.getPlayers().stream().allMatch(Player::isReady);
+            if (!allReady) {
+                throw new RuntimeException("还有玩家未准备");
+            }
+
+            List<String> deck = generateDeck();
+            Collections.shuffle(deck);
+            List<String>[] playerCards = new ArrayList[4];
+            for (int i = 0; i < 4; i++) {
+                playerCards[i] = new ArrayList<>();
+            }
+            for (int j = 0; j < 27; j++) {
+                for (int i = 0; i < 4; i++) {
+                    playerCards[i].add(deck.get(j * 4 + i));
+                }
+            }
+            for (int i = 0; i < 4; i++) {
+                room.getPlayers().get(i).setHandCards(playerCards[i]);
+            }
+
+            room.setStatus(RoomInfo.RoomStatus.PLAYING);
+            stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);
+            return room;
+        } finally {
+            redisLockUtils.unlock(roomId);
+        }
+    }
+
+    @Override
+    public void endGame(String roomId) {
+        String roomKey = ROOM_PREFIX + roomId;
+        if (!redisLockUtils.lock(roomId, 5)) {
+            throw new RuntimeException("操作太频繁，请稍后重试");
+        }
+
+        try {
+            String roomStr = stringRedisTemplate.opsForValue().get(roomKey);
+            if (roomStr == null) {
+                throw new RuntimeException("房间不存在");
+            }
+
+            RoomInfo room = JSON.parseObject(roomStr, RoomInfo.class);
+            room.setStatus(RoomInfo.RoomStatus.END);
+            stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);
+        } finally {
+            redisLockUtils.unlock(roomId);
+        }
+    }
+
+    @Override
+    public void updateRoomInfo(String roomId, RoomInfo roomInfo) {
+        String roomKey = ROOM_PREFIX + roomId;
+        if (!redisLockUtils.lock(roomId, 5)) {
+            throw new RuntimeException("操作太频繁，请稍后重试");
+        }
+
+        try {
+            stringRedisTemplate.opsForValue().set(
+                    roomKey,
+                    JSON.toJSONString(roomInfo),
+                    ROOM_EXPIRE_HOURS,
+                    TimeUnit.HOURS
+            );
+        } finally {
+            redisLockUtils.unlock(roomId);
+        }
+    }
+
+
+    private List<String> generateDeck() {
+        List<String> deck = new ArrayList<>();
+        String[] suits = {"H", "S", "C", "D"}; // 红桃、黑桃、梅花、方块
+        String[] values = {"2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"};
+        for (int deckNum = 0; deckNum < 2; deckNum++) {
+            for (String suit : suits) {
+                for (String value : values) {
+                    deck.add(suit + value);
+                }
+            }
+            // 大小王
+            deck.add("BJ");
+            deck.add("RJ");
+        }
+        return deck;
+    }
+}

@@ -14,6 +14,7 @@ public class MessageResp {
     private LocalDateTime sendTime;
 
     private Boolean isFileMessage = false;
+    private Long inputSourceId;
     private String fileName;
     private String fileUrl;
     private String fileType;

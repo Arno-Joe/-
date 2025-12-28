@@ -2,6 +2,7 @@ package com.example.guandan_review.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.guandan_review.entity.User;
+import com.example.guandan_review.enums.UserRole;
 import com.example.guandan_review.mapper.UserMapper;
 import com.example.guandan_review.service.UserService;
 import com.example.guandan_review.dto.CommonResp;
