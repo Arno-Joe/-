@@ -13,10 +13,26 @@ spring:
       max-file-size: 20MB
       max-request-size: 50MB
   redis:
-    host: 113.44.158.129
+    host: 127.0.0.1
     port: 6379
     database: 1
-    timeout: 3000ms
+    timeout: 10000ms
+  mail:
+    host: smtp.qq.com
+    port: 465
+    username: 835981889@qq.com
+    password: fpqfprqznbvdbcdf
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          ssl:
+            enable: true
+            required: true
+
+verify:
+  code:
+    expire: 300
 
 mybatis-plus:
   type-aliases-package: com.example.guandan_review.entity
@@ -67,3 +83,6 @@ knife4j:
     enable: false
     username: admin
     password: 123456
+
+springdoc:
+  override-with-generic-response: false
