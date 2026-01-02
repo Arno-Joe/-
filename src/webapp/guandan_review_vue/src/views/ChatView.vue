@@ -1,27 +1,6 @@
 <template>
   <el-container class="chat-container">
-    <!-- 顶部导航栏 -->
-    <el-header class="chat-header">
-      <div class="header-left">
-        <ChatDotRound style="font-size:24px;color:#409EFF;" />
-        <span class="header-title">掼蛋复盘大模型</span>
-      </div>
-      <div class="header-right">
-        <el-dropdown trigger="click" @command="handleUserCommand">
-          <div class="user-info">
-            <el-avatar :src="userAvatar" class="user-avatar"></el-avatar>
-            <span class="user-name">{{ userName }}</span>
-            <ArrowDown class="dropdown-icon" />
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="profile">个人信息</el-dropdown-item>
-              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </el-header>
+
 
     <el-container class="chat-body">
       <!-- 左侧对话列表 -->
@@ -573,10 +552,13 @@ onMounted(async () => {
 /* 全局容器 */
 .chat-container {
   height: 100vh !important;
+
   background-color: #f5f7fa;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /*padding-left: 2rem; /* 为侧边栏预留空间 */
+  padding-top:  60px;
 }
 
 /* 顶部导航 */
