@@ -2,6 +2,8 @@ package com.example.guandan_review.service;
 
 import com.example.guandan_review.entity.RoomInfo;
 
+import java.util.List;
+
 public interface GameRoomService {
     String createRoom(Long userId, String userName);
     boolean joinRoom(String roomId, Long userId, String userName);
@@ -10,5 +12,5 @@ public interface GameRoomService {
     RoomInfo startGame(String roomId);
     void endGame(String roomId);
     void updateRoomInfo(String roomId, RoomInfo roomInfo);
-
+    List<RoomInfo> getAllRooms(Boolean includeFull, Boolean includePlaying);
 }

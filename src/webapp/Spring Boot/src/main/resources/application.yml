@@ -52,7 +52,7 @@ logging:
     org.apache.ibatis: DEBUG
 
 model:
-  api-url: http://116.205.114.148:8081/api/guandan/chat
+  api-url: http://1.95.9.124:8081/api/guandan/chat
 
 jwt:
   secret: guandan_review_platform_gd_qsrwb_1234567890

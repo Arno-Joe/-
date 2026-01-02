@@ -200,6 +200,44 @@ public class GameRoomServiceImpl implements GameRoomService {
         }
     }
 
+    @Override
+    public List<RoomInfo> getAllRooms(Boolean includeFull, Boolean includePlaying) {
+        if (includeFull == null) {
+            includeFull = true;
+        }
+        if (includePlaying == null) {
+            includePlaying = true;
+        }
+
+        Set<String> keys = stringRedisTemplate.keys(ROOM_PREFIX + "*");
+        if (keys == null || keys.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<RoomInfo> allRooms = new ArrayList<>();
+        for (String key : keys) {
+            String roomStr = stringRedisTemplate.opsForValue().get(key);
+            if (roomStr != null) {
+                RoomInfo room = JSON.parseObject(roomStr, RoomInfo.class);
+
+                boolean isFull = room.getPlayers().size() >= 4;
+                boolean isPlaying = room.getStatus() != RoomInfo.RoomStatus.WAIT;
+
+                // 如果不包含满人房间，且当前房间是满人的，则跳过
+                if (!includeFull && isFull) {
+                    continue;
+                }
+                // 如果不包含正在对局的房间，且当前房间正在对局，则跳过
+                if (!includePlaying && isPlaying) {
+                    continue;
+                }
+                allRooms.add(room);
+            }
+        }
+        return allRooms;
+    }
+
+
 
     private List<String> generateDeck() {
         List<String> deck = new ArrayList<>();

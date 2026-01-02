@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.guandan_review.mapper.OperationLogMapper">
+
+    <select id="selectOperationLogPage" resultType="com.example.guandan_review.entity.OperationLog">
+        SELECT * FROM OperationLog
+        <where>
+            <if test="logListDTO.operationType != null and logListDTO.operationType != ''">
+                AND operation_type = #{logListDTO.operationType}
+            </if>
+            <if test="logListDTO.keyword != null and logListDTO.keyword != ''">
+                AND (operation_detail LIKE CONCAT('%', #{logListDTO.keyword}, '%')
+                OR operation_ip LIKE CONCAT('%', #{logListDTO.keyword}, '%'))
+            </if>
+            <if test="logListDTO.startTime != null">
+                AND operation_time >= #{logListDTO.startTime}
+            </if>
+            <if test="logListDTO.endTime != null">
+                AND operation_time &lt;= #{logListDTO.endTime}
+            </if>
+            <if test="logListDTO.operationResult != null and logListDTO.operationResult != ''">
+                AND operation_result = #{logListDTO.operationResult}
+            </if>
+            <if test="logListDTO.userId != null">
+                AND user_id = #{logListDTO.userId}
+            </if>
+        </where>
+        ORDER BY operation_time DESC
+    </select>
+</mapper>
