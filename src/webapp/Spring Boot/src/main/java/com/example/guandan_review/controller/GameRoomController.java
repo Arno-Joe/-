@@ -6,6 +6,8 @@ import com.example.guandan_review.service.GameRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/game/room")
 public class GameRoomController {
@@ -58,5 +60,13 @@ public class GameRoomController {
     public CommonResp<Void> endGame(@RequestParam String roomId) {
         gameRoomService.endGame(roomId);
         return CommonResp.success();
+    }
+
+    @GetMapping("/list")
+    public CommonResp<List<RoomInfo>> getAllRooms(
+            @RequestParam(required = false) Boolean includeFull,
+            @RequestParam(required = false) Boolean includePlaying) {
+        List<RoomInfo> rooms = gameRoomService.getAllRooms(includeFull, includePlaying);
+        return CommonResp.success(rooms);
     }
 }

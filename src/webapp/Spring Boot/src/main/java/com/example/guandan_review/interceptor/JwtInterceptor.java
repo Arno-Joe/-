@@ -20,7 +20,8 @@ public class JwtInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String requestURI = request.getRequestURI();
         if (requestURI.equals("/") || requestURI.equals("/register")
-                || requestURI.equals("/user/send-code")) {
+                || requestURI.equals("/user/send-code") || requestURI.equals("/user/login")
+                || requestURI.equals("/user/register")) {
             return true;
         }
 

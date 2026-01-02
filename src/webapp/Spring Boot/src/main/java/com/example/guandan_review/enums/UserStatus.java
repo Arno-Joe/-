@@ -11,4 +11,13 @@ public enum UserStatus {
 
     private final String code;
     private final String desc;
+
+    public static UserStatus fromString(String status) {
+        for (UserStatus value : UserStatus.values()) {
+            if (value.code.equals(status)) {
+                return value;
+            }
+        }
+        return null;
+    }
 }

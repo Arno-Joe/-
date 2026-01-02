@@ -214,8 +214,5 @@ export default {
 }
 
 
-
-
-
 </style>
 

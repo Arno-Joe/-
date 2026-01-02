@@ -10,5 +10,5 @@ import org.apache.ibatis.annotations.Param;
 public interface AdminMapper extends BaseMapper<User> {
     IPage<UserInfoDTO> selectUserList(Page<UserInfoDTO> page,
                                       @Param("keyword") String keyword,
-                                      @Param("status") Integer status);
+                                      @Param("status") String status);
 }

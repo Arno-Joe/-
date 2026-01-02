@@ -44,10 +44,13 @@
         u.avatar
         FROM Post p
         LEFT JOIN User u ON p.user_id = u.id
+        LEFT JOIN PostTag pt ON p.id = pt.post_id
+        LEFT JOIN Tag t ON pt.tag_id = t.id
         WHERE p.is_deleted = 0
         <if test="keyword != null and keyword != ''">
             AND (p.title LIKE CONCAT('%', #{keyword}, '%')
-            OR p.content LIKE CONCAT('%', #{keyword}, '%'))
+            OR p.content LIKE CONCAT('%', #{keyword}, '%')
+            OR t.tag_name LIKE CONCAT('%', #{keyword}, '%'))
         </if>
         <if test="postType != null and postType != ''">
             AND p.post_type = #{postType}
@@ -55,6 +58,7 @@
         <if test="userId != null">
             AND p.user_id = #{userId}
         </if>
+        GROUP BY p.id
         ORDER BY p.is_top DESC, p.create_time DESC
     </select>
 

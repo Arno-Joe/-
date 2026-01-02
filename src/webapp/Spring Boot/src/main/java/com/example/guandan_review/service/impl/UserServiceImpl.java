@@ -67,6 +67,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         data.put("token", token);
         data.put("userId", user.getId());
         data.put("username", user.getUsername());
+        data.put("role", user.getRole());
 
         return CommonResp.success(data);
     }

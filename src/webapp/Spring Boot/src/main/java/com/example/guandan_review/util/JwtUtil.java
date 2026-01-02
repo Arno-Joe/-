@@ -24,7 +24,7 @@ public class JwtUtil {
         return Jwts.builder()
                 .claim("userId", userId)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + expireTime))
+                .setExpiration(new Date(System.currentTimeMillis() + expireTime * 1000))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
