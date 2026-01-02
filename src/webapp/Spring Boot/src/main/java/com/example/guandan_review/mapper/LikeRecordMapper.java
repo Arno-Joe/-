@@ -15,7 +15,7 @@ public interface LikeRecordMapper extends BaseMapper<LikeRecord> {
                       @Param("targetType") String targetType);
 
     @Select("DELETE FROM LikeRecord WHERE user_id = #{userId} AND target_id = #{targetId} AND target_type = #{targetType}")
-    int deleteByUserTarget(@Param("userId") Long userId,
+    Integer deleteByUserTarget(@Param("userId") Long userId,
                            @Param("targetId") Long targetId,
                            @Param("targetType") String targetType);
 }
