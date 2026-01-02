@@ -57,28 +57,6 @@
           />
         </div>
 
-        <div class="form-group">
-            <label for="captcha">验证码</label>
-            <div class="captcha-input-container">
-              <input
-                type="text"
-                id="captcha"
-                v-model="form.captcha"
-                placeholder="请输入验证码"
-                required
-                autocomplete="off"
-              />
-              <button
-                type="button"
-                class="captcha-btn"
-                :disabled="captchaDisabled"
-                @click="sendCaptcha"
-              >
-                {{ captchaBtnText }}
-              </button>
-            </div>
-          </div>
-
         <button type="submit" class="register-btn" :disabled="loading">
           <span v-if="loading">注册中...</span>
           <span v-else>注册</span>
@@ -116,58 +94,12 @@ const form = reactive({
   username: '',
   email: '',
   password: '',
-  confirmPassword: '',
-  captcha: ''
+  confirmPassword: ''
 })
 
 const loading = ref(false)
 const error = ref('')
 const success = ref('')
-
-const captchaDisabled = ref(false)
-const captchaCountdown = ref(0)
-const captchaBtnText = ref('获取验证码')
-
-// 发送验证码方法
-const sendCaptcha = async () => {
-  if (!form.email) {
-    error.value = '请先输入邮箱地址'
-    return
-  }
-
-  // 邮箱格式验证
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!emailRegex.test(form.email)) {
-    error.value = '请输入有效的邮箱地址'
-    return
-  }
-
-  try {
-    captchaDisabled.value = true
-    await request.post('/user/send-code', {
-      email: form.email
-    })
-
-    ElMessage.success('验证码已发送，请注意查收')
-
-    // 开始倒计时
-    captchaCountdown.value = 60
-    const countdownTimer = setInterval(() => {
-      captchaCountdown.value--
-      captchaBtnText.value = `${captchaCountdown.value}秒后重发`
-
-      if (captchaCountdown.value <= 0) {
-        clearInterval(countdownTimer)
-        captchaBtnText.value = '重新发送'
-        captchaDisabled.value = false
-      }
-    }, 1000)
-
-  } catch (err) {
-    error.value = err.msg || '验证码发送失败，请稍后重试'
-    captchaDisabled.value = false
-  }
-}
 
 const validateForm = () => {
   error.value = ''
@@ -206,14 +138,6 @@ const validateForm = () => {
     error.value = '两次输入的密码不一致'
     return false
   }
-  if (!form.captcha.trim()) {
-    error.value = '请输入验证码'
-    return false
-  }
-  if (form.captcha.length !== 6) {  // 假设验证码是6位数字
-    error.value = '验证码格式不正确'
-    return false
-  }
   return true
 }
 
@@ -223,7 +147,7 @@ const handleRegister = async () => {
   loading.value = true
 
   try {
-    const res = await request.post('/user/register?code=' + form.captcha, {
+    const res = await request.post('/user/register', {
       username: form.username,
       email: form.email,
       password: form.password
@@ -401,36 +325,6 @@ const goToLogin = () => {
   border-radius: 8px;
   text-align: center;
   font-size: 14px;
-}
-
-.captcha-input-container {
-  display: flex;
-  gap: 10px;
-}
-
-.captcha-input-container input {
-  flex: 1;
-}
-
-.captcha-btn {
-  padding: 12px 16px;
-  background: #f5f5f5;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  color: #666;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.3s;
-  white-space: nowrap;
-}
-
-.captcha-btn:hover:not(:disabled) {
-  background: #e8e8e8;
-}
-
-.captcha-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 @keyframes shake {
