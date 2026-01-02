@@ -20,12 +20,14 @@ const router = createRouter({
           path: '/MyInfoView',
           name: 'MyInfo',
           component: () => import('../views/MyInfoView.vue'),
-          props: true
+          props: true,
+          meta: { requiresAuth: true }
       },
       {
           path: '/post-page',
           name: 'postPage',
           component: () => import('../views/PostPage.vue'),
+          meta: { requiresAuth: true }
       },
     {
         path: '/chat',
