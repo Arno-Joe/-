@@ -85,6 +85,7 @@ const handleLogin = async () => {
     })
     localStorage.setItem('token', res.data.token)
     localStorage.setItem('username', form.username)
+    localStorage.setItem('userId', res.data.userId)
     ElMessage.success('登录成功')
     router.push({ name: 'ChatMain' })
     emit('login-success')
