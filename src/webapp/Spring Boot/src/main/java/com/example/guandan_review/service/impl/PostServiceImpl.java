@@ -38,9 +38,6 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
     @Autowired
     private ConversationMapper conversationMapper;
 
-    @Autowired
-    private CommentMapper commentMapper;
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommonResp<Post> createPost(PostCreateReq req) {
@@ -186,14 +183,6 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
 
             postAttachmentMapper.deleteByPostId(postId);
             postTagMapper.deleteByPostId(postId);
-
-            LambdaQueryWrapper<Comment> commentWrapper = new LambdaQueryWrapper<>();
-            commentWrapper.eq(Comment::getPostId, postId);
-            List<Comment> comments = commentMapper.selectList(commentWrapper);
-            for (Comment comment : comments) {
-                comment.setIsDeleted(1);
-                commentMapper.updateById(comment);
-            }
 
             return CommonResp.success();
         } catch (Exception e) {

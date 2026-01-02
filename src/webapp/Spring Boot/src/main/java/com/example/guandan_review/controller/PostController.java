@@ -39,10 +39,10 @@ public class PostController {
     @Autowired
     private PostAttachmentService postAttachmentService;
 
-    @Value("${comment_file.upload.post-attachment-path}")
+    @Value("${file.post-attachment-path}")
     private String attachmentUploadPath;
 
-    @Value("${comment_file.post-attachment-access-prefix}")
+    @Value("${file.post-attachment-access-prefix}")
     private String attachmentAccessPrefix;
 
     /**

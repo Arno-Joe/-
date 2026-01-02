@@ -1,7 +1,6 @@
 package com.example.guandan_review.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.example.guandan_review.dto.UserInfoDTO;
 import com.example.guandan_review.enums.UserRole;
 import com.example.guandan_review.enums.UserStatus;
 import lombok.Data;
@@ -47,19 +46,4 @@ public class User {
     @TableLogic
     @TableField("is_deleted")
     private Integer isDeleted = 0;
-
-    public UserInfoDTO mapToUserInfoDTO() {
-        UserInfoDTO dto = new UserInfoDTO();
-        dto.setId(this.id);
-        dto.setUsername(this.username);
-        dto.setPhone(this.phone);
-        dto.setEmail(this.email);
-        dto.setRole(this.role);
-        dto.setAvatar(this.avatar);
-        dto.setStatus(this.status);
-        dto.setCreateTime(this.createTime);
-        dto.setLastLoginTime(this.lastLoginTime);
-        dto.setUpdateTime(this.updateTime);
-        return dto;
-    }
 }
