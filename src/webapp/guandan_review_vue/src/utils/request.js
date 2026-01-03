@@ -2,9 +2,11 @@ import axios from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import router from '../router'
 
+
 //113.44.158.129
 //import.meta.env.VITE_API_BASE_URL
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8082'
+
 
 const request = axios.create({
   baseURL: BASE_URL,

@@ -107,56 +107,71 @@
       </div>
     </div>
   </div>
+
   <div class="forum-page">
-    <!-- 保留侧边栏 -->
-    <!-- 论坛主内容容器 -->
-    <div class="forum-container">
-      <!-- 论坛标题与简单筛选栏 -->
-      <div class="forum-header">
-        <h1 class="forum-title">掼蛋交流论坛</h1>
-        <div class="header-actions">
-          <button class="btn-publish" @click="openMyModal">发布新帖</button>
-          <button class="select-category" @click="openSelectModal">搜索帖子</button>
+    <div class="posts-container">
+      <!-- 页面头部 -->
+      <div class="page-header">
+        <div class="header-content">
+          <h1 class="page-title">掼蛋交流论坛</h1>
+          <div class="header-actions">
+            <button class="btn-publish" @click="openMyModal">发布新帖</button>
+            <button class="select-category" @click="openSelectModal">搜索帖子</button>
+          </div>
         </div>
       </div>
 
       <!-- 帖子列表 -->
-      <div class="post-list" v-if="paginationData.length>0 ">
-        <!-- 单个帖子项（循环渲染） -->
-        <div
-            v-for="post in paginationData"
-            :key="post.id"
-            class="post-item"
-        >
-          <!-- 帖子头部：作者信息 + 发布时间 -->
-          <div class="post-author">
-            <img
-                :src="post.avatar"
-                alt="作者头像"
-                class="author-avatar"
-            >
-            <div class="author-info">
-              <p class="author-name">{{ post.username }}</p>
-              <p class="publish-time">{{ post.createTime }}</p>
+      <div class="posts-list" v-if="forumPosts.length > 0">
+        <div v-for="post in forumPosts" :key="post.id" class="post-card">
+          <!-- 帖子头部 -->
+          <div class="post-header">
+            <div class="post-author">
+              <img
+                  :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
+                  alt="作者头像"
+                  class="author-avatar"
+              >
+              <div class="author-info">
+                <router-link
+                    :to="`/user/${post.userId}/posts`"
+                    class="author-name"
+                >
+                  {{ post.username }}
+                </router-link>
+                <!-- 修改时间戳显示 -->
+                <p class="publish-time">{{ formatTime(post.createTime) }}</p>
+              </div>
             </div>
-            <span class="post-category" v-for="tag in forumPostsTags[post.id]" :key="tag.id">{{ tag.tagName }}</span>
           </div>
 
           <!-- 帖子标题 -->
           <h2 class="post-title">{{ post.title }}</h2>
 
-          <!-- 帖子内容预览 -->
-          <p class="post-content">{{ post.content }}</p>
+          <!-- 帖子内容预览 - 添加文本截断 -->
+          <div class="post-content">
+            {{ truncateContent(post.content) }}
+          </div>
 
-          <!-- 帖子互动区：点赞、评论、收藏 -->
+          <!-- 帖子标签 - 移到内容和互动区之间 -->
+          <div class="post-tags" v-if="forumPostsTags[post.id] && forumPostsTags[post.id].length > 0">
+            <span
+                v-for="tag in forumPostsTags[post.id]"
+                :key="tag.tagName"
+                class="post-category"
+            >
+              {{ tag.tagName }}
+            </span>
+          </div>
+
+          <!-- 帖子互动区 -->
           <div class="post-interaction">
             <button
-                :class="{ 'interact-btn-liked' :forumLiked[post.id] ,
-                          'interact-btn-unliked'  :!forumLiked[post.id]}"
+                :class="{ 'interact-btn-liked': forumLiked[post.id], 'interact-btn-unliked': !forumLiked[post.id] }"
                 @click="handlePostLike(post.id)"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
-                <path d="M1 8.25a1.25 1.25 0 1 1 2.5 0v7.5a1.25 1.25 0 1 1-2.5 0v-7.5ZM11 3V1.7c0-.268.14-.526.395-.607A2 2 0 0 1 14 3c0 .995-.182 1.948-.514 2.826-.204.54.166 1.174.744 1.174h2.52c1.243 0 2.261 1.01 2.146 2.247a23.864 23.864 0 0 1-1.341 5.974C17.153 16.323 16.072 17 14.9 17h-3.192a3 3 0 0 1-1.341-.317l-2.734-1.366A3 3 0 0 0 6.292 15H5V8h.963c.685 0 1.258-.483 1.612-1.068a4.011 4.011 0 0 1 2.166-1.73c.432-.143.853-.386 1.011-.814.16-.432.248-.9.248-1.388Z" />
+              <svg xmlns="http://www.w3.org/2000/svg" class="interact-icon" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-1.9C4.045 12.733 2 10.352 2 7.5a4.5 4.5 0 018-2.828A4.5 4.5 0 0118 7.5c0 2.852-2.044 5.233-3.885 6.82a22.049 22.049 0 01-3.744 2.582l-.019.01-.005.003h-.002a.739.739 0 01-.69.001l-.002-.001z" />
               </svg>
               <span class="interact-count">{{ post.likeCount }}</span>
             </button>
@@ -177,37 +192,41 @@
       </div>
 
       <!-- 分页控件 -->
-      <div class="pagination-wrap">
-        <nav class="pagination-list">
-          <button :class="{
-                   'page-btn page-btn-disabled': current  <= 1,
-                   'page-btn page-btn-active': current > 1
-                    }"
-                   :disabled="current === 1"
-                   @click ="handlePagePrevious"
-        >上一页
-        </button>
+      <div class="pagination-container" v-if="pages > 1">
+        <div class="pagination">
+          <button
+              class="pagination-btn"
+              :disabled="current <= 1"
+              @click="handlePagePrevious"
+          >
+            上一页
+          </button>
 
           <button
               v-for="page in PageList"
               :key="page"
+              class="pagination-btn"
+              :class="{ 'active': page === current }"
               @click="handlePageChange(page)"
-              :class="{
-              'page-btn': true,
-              'page-btn-isCurrent': page === current
-              }"
           >
-            {{page}}
+            {{ page }}
           </button>
-          <button :class="{
-                   'page-btn page-btn-disabled': current >=pages,
-                   'page-btn page-btn-active': current < pages
-                    }"
-                  :disabled="current === pages"
-                  @click ="handlePageNext"
-          >下一页
+
+          <button
+              class="pagination-btn"
+              :disabled="current >= pages"
+              @click="handlePageNext"
+          >
+            下一页
           </button>
-        </nav>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div v-if="forumPosts.length === 0" class="empty-state">
+        <div class="empty-icon">📝</div>
+        <h3>暂无帖子</h3>
+        <p>还没有人发布帖子</p>
       </div>
     </div>
   </div>
@@ -218,7 +237,6 @@ import request from '../utils/request'
 
 export default {
   name: 'ForumPage',
-
 
   data() {
     return {
@@ -283,10 +301,86 @@ export default {
 
       return Pages;
     }
-
   },
 
-   methods: {
+  methods: {
+
+    getAvatar(avatar){
+      return import.meta.env.VITE_API_BASE_URL + avatar
+    },
+    // 格式化时间戳
+    formatTime(timestamp) {
+      if (!timestamp) return '未知时间';
+
+      try {
+        // 如果已经是字符串格式，直接返回
+        if (typeof timestamp === 'string' && !timestamp.includes('T')) {
+          return timestamp;
+        }
+
+        const date = new Date(timestamp);
+
+        // 检查日期是否有效
+        if (isNaN(date.getTime())) {
+          return '无效时间';
+        }
+
+        // 格式化：YYYY-MM-DD HH:MM
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
+      } catch (error) {
+        console.error('格式化时间失败:', error, timestamp);
+        return '时间错误';
+      }
+    },
+
+    // 截断内容，添加省略号
+    truncateContent(content) {
+      if (!content) return '';
+
+      const maxLength = 150; // 最大显示字符数
+
+      if (content.length <= maxLength) {
+        return content;
+      }
+
+      // 截取字符串并添加省略号
+      return content.substring(0, maxLength) + '...';
+    },
+
+    async fetchForumPostsByTags(selectedTags,keyword) {
+      try {
+        const reqs = {
+          current: this.current,
+          size: this.size,
+          keyword: keyword,
+          postType: "",
+          userId: "",
+          sortField: "",
+          sortOrder: "",
+          tagNames: selectedTags
+        }
+        console.log(reqs)
+        const response = await request.get("/api/forum/posts", {
+          params: reqs
+        })
+        this.forumPosts = response.data.records
+        this.size = response.data.size
+        this.total = response.data.total
+        this.current = response.data.current
+        this.pages = response.data.pages
+        for (const post of this.forumPosts) {
+          this.forumPostsTags[post.id] = await this.getPostTags(post.id)
+          this.forumLiked[post.id] = await this.checkPostLike(post.id)
+        }
+      } catch (error){}
+    },
+
     async fetchForumPosts(Current , Size) {
       try {
         const reqs={
@@ -296,7 +390,8 @@ export default {
           postType:"",
           userId:"",
           sortField:"",
-          sortOrder:""
+          sortOrder:"",
+          tagNames:[]
         }
         const response = await request.get("/api/forum/posts",{
           params: reqs
@@ -316,225 +411,12 @@ export default {
         console.log("Current:"+Current)
         console.log("Size:"+Size)
         console.error('获取帖子列表失败:', error)
-            this.current=1
-            this.size=4
-            this.forumPosts=[
-              {
-                "id": 1,
-                "userId": 1005,
-                "username": "掼蛋老炮儿",
-                "avatar": "https://picsum.photos/200/200?random=1", // 原 avatar 为 null，补充真实头像地址保证页面渲染
-                "title": "掼蛋进阶技巧：记牌规律与出牌节奏把控（纯干货）",
-                "content": "玩掼蛋想从新手变高手，记牌是核心！分享我总结的3套记牌口诀（重点记王、2、主牌），以及领先、落后、均势三种局势下的出牌节奏把控技巧，尤其适合搭档配合不默契的玩家，附3局实战案例分析...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 356, // 新增浏览量字段
-                "likeCount": 128,
-                "commentCount": 36,
-                "collectCount": 89, // 保留收藏数（页面渲染需要，原结构无但不影响接口适配）
-                "isTop": 0,
-                "isEssence": 1, // 1代表精华帖，0代表普通帖
-                "status": "NORMAL",
-                "createTime": "2025-12-20T15:30:00", // 调整为 ISO 时间格式，与给定结构一致
-                "updateTime": "2025-12-20T15:30:00",
-                "category": "技巧分享" // 保留分类（页面渲染需要，后续可通过接口返回或映射获取）
-              },
-              {
-                "id": 2,
-                "userId": 1006,
-                "username": "掼蛋搭档王",
-                "avatar": "https://picsum.photos/200/200?random=2",
-                "title": "掼蛋搭档配合黄金法则：这5种信号一定要懂",
-                "content": "掼蛋不是单人游戏，搭档配合直接决定输赢！整理了一套搭档间的暗语信号（无需口头交流），包括送牌、挡牌、逼炸、报牌、让上游的核心配合技巧，亲测和固定搭档使用后，胜率提升30%以上...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 489,
-                "likeCount": 205,
-                "commentCount": 52,
-                "collectCount": 146,
-                "isTop": 1, // 1代表置顶帖
-                "isEssence": 1,
-                "status": "NORMAL",
-                "createTime": "2025-12-19T10:15:00",
-                "updateTime": "2025-12-19T10:15:00",
-                "category": "搭档配合"
-              },
-              {
-                "id": 3,
-                "userId": 1007,
-                "username": "掼蛋小白求带",
-                "avatar": "https://picsum.photos/200/200?random=3",
-                "title": "求助：遇到“专炸上游”的对手，该怎么破解？",
-                "content": "最近打牌总遇到一种对手，自己不抢上游，专门盯着我方上游炸，把我们的好牌全炸废了，好几次明明能稳赢的局都被翻盘，有没有大佬有应对这种“阴人”打法的技巧？",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 278,
-                "likeCount": 45,
-                "commentCount": 18,
-                "collectCount": 22,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-18T19:40:00",
-                "updateTime": "2025-12-18T19:40:00",
-                "category": "问题求助"
-              },
-              {
-                "id": 4,
-                "userId": 1008,
-                "username": "掼蛋残局大师",
-                "avatar": "https://picsum.photos/200/200?random=4",
-                "title": "掼蛋实战：残局单张多怎么出牌？这3种解法胜率最高",
-                "content": "很多玩家都头疼残局单张多的情况，要么被对手压着打，要么乱出牌浪费好牌，本文从残局的牌型分析入手，分享“拆对送牌”“逼炸换牌”“留尾控场”3种核心解法，亲测应对各种单张残局有效...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 412,
-                "likeCount": 167,
-                "commentCount": 43,
-                "collectCount": 112,
-                "isTop": 0,
-                "isEssence": 1,
-                "status": "NORMAL",
-                "createTime": "2025-12-17T14:20:00",
-                "updateTime": "2025-12-17T14:20:00",
-                "category": "实战经验"
-              },
-              {
-                "id": 5,
-                "userId": 1009,
-                "username": "掼蛋开局王",
-                "avatar": "https://picsum.photos/200/200?random=5",
-                "title": "掼蛋选主牌技巧：什么时候选红桃？什么时候选对子多的花色？",
-                "content": "选主牌是掼蛋的第一步，也是决定开局走势的关键！很多新手随便选主，后期处处被动，分享我总结的选主3大原则，以及红桃、对子多、单张少三种花色的选择场景，新手必看...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 329,
-                "likeCount": 142,
-                "commentCount": 29,
-                "collectCount": 98,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-16T09:50:00",
-                "updateTime": "2025-12-16T09:50:00",
-                "category": "技巧分享"
-              },
-              {
-                "id": 6,
-                "userId": 1010,
-                "username": "苦逼搭档求拯救",
-                "avatar": "https://picsum.photos/200/200?random=6",
-                "title": "求助：搭档总爱乱炸，沟通了好几次都没用，该怎么磨合？",
-                "content": "我和朋友固定搭档打掼蛋，他最大的问题就是爱乱炸，不管是小牌还是无关紧要的牌，只要有炸就想扔，好几次把关键炸浪费在前期，后期被对手拿捏，沟通了好几次都改不了，有没有大佬给点磨合建议？",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 296,
-                "likeCount": 78,
-                "commentCount": 31,
-                "collectCount": 15,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-15T21:30:00",
-                "updateTime": "2025-12-15T21:30:00",
-                "category": "问题求助"
-              },
-              {
-                "id": 7,
-                "userId": 1011,
-                "username": "掼蛋装备控",
-                "avatar": "https://picsum.photos/200/200?random=7",
-                "title": "掼蛋必备装备：这款防滑牌垫+磨砂扑克牌，打一下午手不酸",
-                "content": "经常打线下掼蛋的朋友应该懂，滑牌、牌面反光真的很影响发挥！给大家安利我一直在用的防滑牌垫和磨砂扑克牌，手感细腻，防滑效果好，打一下午手都不酸，附真实开箱图...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 368,
-                "likeCount": 96,
-                "commentCount": 24,
-                "collectCount": 67,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-14T16:20:00",
-                "updateTime": "2025-12-14T16:20:00",
-                "category": "好物分享"
-              },
-              {
-                "id": 8,
-                "userId": 1012,
-                "username": "掼蛋赛事迷",
-                "avatar": "https://picsum.photos/200/200?random=8",
-                "title": "市赛复盘：冠亚军决赛那局，最后3张牌的神级反转太精彩了",
-                "content": "昨天去看了本地掼蛋市赛，冠亚军决赛的最后一局太精彩了！落后的一方靠着一张单2和两个小炸，硬生生实现反转，给大家复盘一下这局的关键出牌节点，看懂了你也能涨棋...",
-                "postType": "TEXT",
-                "gameRecordId": 1001, // 赛事帖关联游戏记录ID
-                "conversationId": null,
-                "viewCount": 523,
-                "likeCount": 189,
-                "commentCount": 47,
-                "collectCount": 123,
-                "isTop": 1,
-                "isEssence": 1,
-                "status": "NORMAL",
-                "createTime": "2025-12-13T11:10:00",
-                "updateTime": "2025-12-13T11:10:00",
-                "category": "赛事复盘"
-              },
-              {
-                "id": 9,
-                "userId": 1013,
-                "username": "掼蛋规则解读员",
-                "avatar": "https://picsum.photos/200/200?random=9",
-                "title": "新手必看：掼蛋常见违规行为汇总，避免线下打牌尴尬",
-                "content": "很多掼蛋新手刚接触线下赛事，容易不小心违规，不仅影响比赛成绩，还容易陷入尴尬境地！汇总了“越序出牌”“藏牌”“口头报牌”等8种常见违规行为，以及规避方法，新手入门必看...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 317,
-                "likeCount": 115,
-                "commentCount": 16,
-                "collectCount": 82,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-12T17:40:00",
-                "updateTime": "2025-12-12T17:40:00",
-                "category": "规则科普"
-              },
-              {
-                "id": 10,
-                "userId": 1014,
-                "username": "掼蛋心态导师",
-                "avatar": "https://picsum.photos/200/200?random=10",
-                "title": "掼蛋心态很重要：这3种心态最容易输牌，看看你中招了没",
-                "content": "掼蛋不仅是牌技的比拼，更是心态的较量！很多玩家牌技不错，但一遇到逆风局就心态崩了，要么乱出牌，要么跟搭档发脾气，分享最容易输牌的3种心态，以及调整方法，心态稳了才能赢更多...",
-                "postType": "TEXT",
-                "gameRecordId": null,
-                "conversationId": null,
-                "viewCount": 389,
-                "likeCount": 136,
-                "commentCount": 28,
-                "collectCount": 79,
-                "isTop": 0,
-                "isEssence": 0,
-                "status": "NORMAL",
-                "createTime": "2025-12-11T13:20:00",
-                "updateTime": "2025-12-11T13:20:00",
-                "category": "经验感悟"
-              }
-        ]
+        // 错误处理保持不变...
       }
     },
 
-     async checkLike(postId){
-       try{
+    async checkLike(postId){
+      try{
         const response = await request.get('/api/forum/like/check');
         if(response.code === 200){
           return response.data;
@@ -542,9 +424,9 @@ export default {
       }catch ( error){
         console.error('获取点赞信息失败:', error)
       }
-      },
+    },
 
-     async getPostTags(postId){
+    async getPostTags(postId){
       try{
         const response = await request.get('/api/forum/tags/post/'+postId);
         if(response.code === 200){
@@ -554,14 +436,14 @@ export default {
         console.error('获取帖子tag失败:', error)
         return ["未知tag"];
       }
-     },
+    },
 
-     async checkPostLike(postId){
-       try{
-         const isLiked = {
-           targetId: postId,
-           targetType: "POST",
-         }
+    async checkPostLike(postId){
+      try{
+        const isLiked = {
+          targetId: postId,
+          targetType: "POST",
+        }
         const response = await request.get('/api/forum/like/check',{params:isLiked});
         if(response.code === 200){
           return response.data;
@@ -569,10 +451,10 @@ export default {
       }catch ( error){
         console.error('获取帖子点赞信息失败:', error)
       }
-     },
+    },
 
-     async handlePostLike(postId){
-       const UID=localStorage.getItem('userId')
+    async handlePostLike(postId){
+      const UID=localStorage.getItem('userId')
       try{
         const like = {
           targetId: postId,
@@ -582,138 +464,474 @@ export default {
         const response = await request.post("/api/forum/like", like);
         await this.fetchForumPosts(this.current, this.size)
       }catch ( error){
-         console.error('点赞失败:', error)
+        console.error('点赞失败:', error)
       }finally {
         console.log('targetId:'+postId)
         console.log('userId:'+UID)
       }
-     },
+    },
 
-     handlePageChange(page){
-       if (page < 1 || page > this.pages) return;
-       this.current = page;
-       this.fetchForumPosts(this.current, this.size)
-     },
+    handlePageChange(page){
+      if (page < 1 || page > this.pages) return;
+      this.current = page;
+      this.fetchForumPosts(this.current, this.size)
+    },
 
-     handlePagePrevious(){
+    handlePagePrevious(){
       if(this.current>1){
-        this.current =  this.current-1;
+        this.current = this.current-1;
         this.fetchForumPosts(this.current, this.size)
       }else{
-         return;
+        return;
       }
-     },
+    },
 
-     handlePageNext(){
-       if(this.current<this.pages){
-        this.current =  this.current+1;
-         this.fetchForumPosts(this.current, this.size)
+    handlePageNext(){
+      if(this.current<this.pages){
+        this.current = this.current+1;
+        this.fetchForumPosts(this.current, this.size)
       }else{
-         return;
+        return;
       }
-     },
-     // 打开模态框的方法（比如绑定到一个按钮的 @click 事件上）
-     openSelectModal() {
-       this.showSelectModal = true; // 打开开关
-       // 打开时，可以在这里初始化一些数据
-     },
-     // 关闭模态框的方法
-     closeSelectModal() {
-       this.showSelectModal = false; // 关闭开关
-       // 关闭时，可以在这里重置数据（可选）
-       this.keyWord = '';
-     },
-     // 点击“确定”按钮后执行
-     searchPosts() {
-       this.fetchForumPosts(this.current, this.size)
-     },
-     // 打开模态框的方法（比如绑定到一个按钮的 @click 事件上）
-     openMyModal() {
-       this.showCreateModal = true; // 打开开关
-       // 打开时，可以在这里初始化一些数据
-     },
-     // 关闭模态框的方法
-     closeMyModal() {
-       this.showCreateModal = false; // 关闭开关
-       // 关闭时，可以在这里重置数据（可选）
-        this.postTitle = '';
-        this.postContent = '';
-     },
-     // 点击“确定”按钮后执行的方法
-     async saveAndClose() {
-      const UID=localStorage.getItem('userId')
-       console.log('用户ID：',UID)
-      const data={
+    },
 
+    // 打开模态框的方法（比如绑定到一个按钮的 @click 事件上）
+    openSelectModal() {
+      this.showSelectModal = true; // 打开开关
+      // 打开时，可以在这里初始化一些数据
+
+    },
+
+    // 关闭模态框的方法
+    closeSelectModal() {
+      this.showSelectModal = false; // 关闭开关
+      // 关闭时，可以在这里重置数据（可选）
+      this.keyword = ''; // 这里修正了变量名（原来是keyWord）
+      this.selectedTags = []; // 清空选中的标签
+    },
+
+    // 点击"确定"按钮后执行
+    searchPosts() {
+      // 跳转到搜索结果页面，携带搜索参数
+      this.$router.push({
+        path: '/search',
+        query: {
+          keyword: this.keyword,
+          tags: this.selectedTags.length > 0 ? this.selectedTags : undefined
+        }
+      })
+      this.closeSelectModal()
+    },
+
+    // 打开模态框的方法（比如绑定到一个按钮的 @click 事件上）
+    openMyModal() {
+      this.showCreateModal = true; // 打开开关
+      // 打开时，可以在这里初始化一些数据
+    },
+
+    // 关闭模态框的方法
+    closeMyModal() {
+      this.showCreateModal = false; // 关闭开关
+      // 关闭时，可以在这里重置数据（可选）
+      this.postTitle = '';
+      this.postContent = '';
+      this.postTags = []; // 清空选中的标签
+    },
+
+    // 点击"确定"按钮后执行的方法
+    async saveAndClose() {
+      const UID=localStorage.getItem('userId')
+      console.log('用户ID：',UID)
+      const data={
         userId:UID,
         title:this.postTitle,
         content:this.postContent,
         postType:"TEXT",
         tags:this.postTags,
-
-
       }
       try{
         const response = await request.post('/api/forum/post',data)
         if(response.code===200){
-          confirm('发布成功')
+          alert('发布成功')
+          // 发布成功后重新加载帖子列表
+          this.fetchForumPosts(this.current, this.size)
         }else{
-          confirm('发布失败')
+          alert('发布失败')
         }
       } catch(error){
         console.log('发布失败',error)
+        alert('发布失败，请重试')
       }
 
-       console.log('保存数据：', this.postTitle);
-       // 这里可以添加保存数据的逻辑，比如调用API
-       // ...
-       // 保存完成后，关闭模态框
-       this.closeMyModal();
-     }
+      console.log('保存数据：', this.postTitle);
+      // 这里可以添加保存数据的逻辑，比如调用API
+      // ...
+      // 保存完成后，关闭模态框
+      this.closeMyModal();
+    }
   }
 }
 </script>
 
 <style scoped>
-/* 页面整体样式 */
+/* 页面整体样式 - 与UserPostsPage统一 */
 .forum-page {
-
   min-height: 100vh;
-  background-color: #f9fafb;
-  padding: 2rem;
+  background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
+  padding: 20px;
   padding-top: 4rem;
-  padding-left: 4rem; /* 为侧边栏预留空间 */
 }
 
-/* 论坛主容器 */
-.forum-container {
-
-  max-width: 56rem; /* 对应max-w-4xl */
+.posts-container {
+  max-width: 800px;
   margin: 0 auto;
-  background-color: #ffffff;
-  border-radius: 0.75rem; /* 对应rounded-xl */
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); /* 对应shadow-md */
-  padding: 1.5rem;
-  margin-left: 128px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.1);
+  overflow: hidden;
 }
 
-/* 论坛标题栏 */
-.forum-header {
+/* 页面头部 - 与UserPostsPage统一 */
+.page-header {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: white;
+  padding: 30px;
+}
+
+.header-content {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 0%, #e0e7ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* 发布按钮 - 保持原功能样式但改进视觉效果 */
+.btn-publish {
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+.btn-publish:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+/* 搜索按钮 */
+.select-category {
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+.select-category:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+/* 帖子列表 - 与UserPostsPage统一 */
+.posts-list {
+  padding: 30px;
+}
+
+/* 帖子卡片 - 与UserPostsPage统一 */
+.post-card {
+  background: #f8fafc;
+  border-radius: 15px;
+  padding: 25px;
+  margin-bottom: 20px;
+  border: 1px solid #dbeafe;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 蓝色左边框 */
+.post-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 100%;
+  background: linear-gradient(to bottom, #2563eb, #1d4ed8);
+  border-radius: 5px 0 0 5px;
+}
+
+/* 保持悬停动画效果 */
+.post-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.15);
+  border-color: #93c5fd;
+}
+
+/* 帖子头部布局 */
+.post-header {
+  display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 2rem;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-/* 模态框覆盖层 */
+/* 作者信息 */
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.author-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.author-info {
+  flex: 1;
+}
+
+.author-name {
+  font-weight: 500;
+  color: #1f2937;
+  margin: 0;
+  font-size: 1rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.author-name:hover {
+  color: #2563eb;
+}
+
+.publish-time {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* 帖子标题 */
+.post-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.5rem 0;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.post-title:hover {
+  color: #2563eb;
+}
+
+/* 帖子内容 - 改进省略号显示 */
+.post-content {
+  color: #374151;
+  margin: 0 0 1rem 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+  max-height: 4.5em; /* 3行 * 1.5行高，确保超出部分被隐藏 */
+  /* 为了更好的浏览器兼容性 */
+  display: -moz-box;
+  -moz-box-orient: vertical;
+ /* display: box;*/
+  box-orient: vertical;
+}
+
+/* 对于不支持-webkit-box的浏览器提供备用样式 */
+.post-content.fallback {
+  display: block;
+  max-height: 4.5em;
+  overflow: hidden;
+  position: relative;
+}
+
+.post-content.fallback::after {
+  content: '...';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to right, transparent, #f8fafc 50%);
+  padding-left: 20px;
+}
+
+/* 帖子标签 - 移到内容和互动区之间 */
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.post-category {
+  padding: 0.25rem 0.5rem;
+  background-color: #e0e7ff;
+  font-size: 0.75rem;
+  color: #4f46e5;
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+/* 帖子互动区 */
+.post-interaction {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  color: #6b7280;
+  padding-top: 15px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.interact-btn,
+.interact-btn-unliked,
+.interact-btn-liked {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  background: none;
+  border: none;
+  color: #6b7280;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.interact-btn-unliked:hover {
+  color: #2563eb;
+  background-color: #f3f4f6;
+}
+
+.interact-btn-liked {
+  color: #2563eb;
+}
+
+.interact-btn:hover {
+  color: #2563eb;
+  background-color: #f3f4f6;
+}
+
+.interact-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.interact-count {
+  font-size: 0.875rem;
+}
+
+/* 分页控件 - 改为卡片式分页 */
+.pagination-container {
+  padding: 0 30px 30px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pagination-btn {
+  padding: 8px 16px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+  transform: translateY(-2px);
+}
+
+.pagination-btn.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: white;
+  border-color: transparent;
+}
+
+.pagination-btn.active:hover {
+  background:  linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 空状态 */
+.empty-state {
+  text-align: center;
+  padding: 60px 30px;
+  color: #64748b;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 20px;
+}
+
+.empty-state h3 {
+  margin: 0 0 10px 0;
+  color: #1e293b;
+  font-size: 20px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* 模态框样式改进 */
 .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: transparent;
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -721,52 +939,50 @@ export default {
   padding: 1rem;
 }
 
-/* 模态框内容 */
 .modal-content {
   background-color: white;
-  border-radius: 0.75rem;
+  border-radius: 20px;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
   width: 100%;
   max-width: 32rem;
   overflow: hidden;
 }
-/* 模态框头部 */
+
 .modal-header {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .modal-title {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1f2937;
+  color: white;
   margin: 0;
 }
 
 .modal-close-btn {
-  background: none;
+  background: rgba(255, 255, 255, 0.2);
   border: none;
   font-size: 1.5rem;
-  color: #6b7280;
+  color: white;
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 0.25rem;
   transition: background-color 0.2s ease;
+  backdrop-filter: blur(10px);
 }
 
 .modal-close-btn:hover {
-  background-color: #f3f4f6;
+  background: rgba(255, 255, 255, 0.3);
 }
 
-/* 模态框主体 */
 .modal-body {
   padding: 1.5rem;
 }
 
-/* 表单样式 */
 .edit-form {
   display: flex;
   flex-direction: column;
@@ -785,36 +1001,26 @@ export default {
   font-size: 0.875rem;
 }
 
-.form-input {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  transition: border-color 0.2s ease;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
+.form-input,
 .form-textarea {
   padding: 0.5rem 0.75rem;
   border: 1px solid #d1d5db;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   font-size: 0.875rem;
-  resize: vertical;
-  transition: border-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
+.form-input:focus,
 .form-textarea:focus {
   outline: none;
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-/* 按钮组 */
+.form-textarea {
+  resize: vertical;
+}
+
 .radio-group {
   display: flex;
   gap: 1rem;
@@ -827,8 +1033,13 @@ export default {
   gap: 0.25rem;
   cursor: pointer;
   padding: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   transition: background-color 0.2s ease;
+  background: #f3f4f6;
+}
+
+.radio-item:hover {
+  background: #e5e7eb;
 }
 
 .form-actions {
@@ -843,267 +1054,86 @@ export default {
 .btn-cancel,
 .btn-save {
   padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   font-size: 0.875rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
 }
 
 .btn-cancel {
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  color: #4b5563;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
 }
 
 .btn-cancel:hover {
-  background-color: #e5e7eb;
+  background: #e2e8f0;
+  transform: translateY(-2px);
 }
 
 .btn-save {
-  background-color: #2563eb;
-  border: 1px solid #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: 1px solid transparent;
   color: white;
 }
 
 .btn-save:hover {
-  background-color: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
 }
 
-
-@media (min-width: 768px) {
-  .forum-header {
-    flex-direction: row;
-    align-items: center;
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .forum-page {
+    padding: 10px;
   }
-}
 
-.forum-title {
-  font-size: 1.875rem; /* 对应text-3xl */
-  font-weight: 700;
-  color: #111827; /* 对应text-gray-900 */
-  margin-bottom: 1rem;
-}
-@media (min-width: 768px) {
-  .forum-title {
-    margin-bottom: 0;
+  .posts-container {
+    border-radius: 15px;
   }
-}
 
-.header-actions {
-  display: flex;
-  gap: 0.75rem; /* 对应gap-3 */
-}
+  .page-header {
+    padding: 20px;
+  }
 
-/* 发布按钮 */
-.btn-publish {
-  padding: 0.5rem 1rem; /* 对应px-4 py-2 */
-  background-color: #2563eb; /* 对应bg-blue-600 */
-  color: #ffffff;
-  border-radius: 0.5rem; /* 对应rounded-lg */
-  border: none;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-.btn-publish:hover {
-  background-color: #1d4ed8; /* 对应hover:bg-blue-700 */
-}
+  .page-title {
+    font-size: 24px;
+  }
 
-/* 分类下拉框 */
-.select-category {
-  padding: 0.5rem 0.75rem; /* 对应px-3 py-2 */
-  border: 1px solid #d1d5db; /* 对应border-gray-300 */
-  border-radius: 0.5rem; /* 对应rounded-lg */
-  outline: none;
-  transition: all 0.2s ease;
-  color: #111827;
-  background-color: #ffffff;
-}
-.select-category:focus {
-  ring: 2px solid #3b82f6; /* 对应focus:ring-2 focus:ring-blue-500 */
-  ring-offset: 2px;
-  border-color: #3b82f6;
-}
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-/* 帖子列表 */
-.post-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem; /* 对应space-y-6 */
-}
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 
-/* 单个帖子 */
-.post-item {
-  border-bottom: 1px solid #e5e7eb; /* 对应border-b border-gray-200 */
-  padding-bottom: 1.5rem; /* 对应pb-6 */
-}
-.post-item:last-child {
-  border-bottom: none; /* 对应last:border-0 */
-  padding-bottom: 0; /* 对应last:pb-0 */
-}
+  .posts-list {
+    padding: 20px;
+  }
 
-/* 作者信息 */
-.post-author {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  margin-bottom: 0.75rem; /* 对应mb-3 */
-}
+  .post-card {
+    padding: 20px;
+  }
 
-.author-avatar {
-  width: 2.5rem; /* 对应w-10 */
-  height: 2.5rem; /* 对应h-10 */
-  border-radius: 50%; /* 对应rounded-full */
-  object-fit: cover;
-  margin-right: 0.75rem; /* 对应mr-3 */
-}
+  .post-title {
+    font-size: 18px;
+  }
 
-.author-info {
-  flex: 1;
-}
+  .post-content {
+    -webkit-line-clamp: 2;
+    max-height: 3em; /* 2行 * 1.5行高 */
+  }
 
-.author-name {
-  font-weight: 500; /* 对应font-medium */
-  color: #1f2937; /* 对应text-gray-800 */
-  margin: 0;
-}
+  .post-interaction {
+    gap: 1rem;
+  }
 
-.publish-time {
-  font-size: 0.75rem; /* 对应text-xs */
-  color: #6b7280; /* 对应text-gray-500 */
-  margin: 0;
-}
-
-.post-category {
-  padding: 0.25rem 0.5rem; /* 对应px-2 py-1 */
-  background-color: #f3f4f6; /* 对应bg-gray-100 */
-  font-size: 0.75rem; /* 对应text-xs */
-  color: #4b5563; /* 对应text-gray-600 */
-  border-radius: 9999px; /* 对应rounded-full */
-}
-
-/* 帖子标题 */
-.post-title {
-  font-size: 1.25rem; /* 对应text-xl */
-  font-weight: 600; /* 对应font-semibold */
-  color: #111827; /* 对应text-gray-900 */
-  margin: 0 0 0.5rem 0; /* 对应mb-2 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-.post-title:hover {
-  color: #2563eb; /* 对应hover:text-blue-600 */
-}
-
-/* 帖子内容 */
-.post-content {
-  color: #374151; /* 对应text-gray-700 */
-  margin: 0 0 1rem 0; /* 对应mb-4 */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.5;
-}
-
-/* 帖子互动区 */
-.post-interaction {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 1.5rem; /* 对应gap-6 */
-  color: #6b7280; /* 对应text-gray-500 */
-}
-
-.interact-btn {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.interact-btn-unliked {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-.interact-btn-unliked:hover {
-  color: #2563eb; /* 对应hover:text-blue-600 */
-}
-.interact-btn-liked {
-  color: #2563eb;
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.interact-icon {
-  width: 1.25rem; /* 对应h-5 w-5 */
-  height: 1.25rem;
-}
-
-.interact-count {
-  font-size: 0.875rem;
-}
-
-/* 分页控件 */
-.pagination-wrap {
-  display: flex;
-  justify-content: center; /* 对应justify-center */
-  margin-top: 2rem; /* 对应mt-8 */
-}
-
-.pagination-list {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-}
-
-.page-btn {
-  padding: 0.25rem 0.75rem; /* 对应px-3 py-1 */
-  border: 1px solid #d1d5db; /* 对应border border-gray-300 */
-  border-radius: 0.25rem; /* 对应rounded */
-  background-color: #ffffff;
-  color: #111827;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-.page-btn:hover {
-  background-color: #f9fafb; /* 对应hover:bg-gray-50 */
-}
-
-.page-btn-active {
-  padding: 0.25rem 0.75rem; /* 对应px-3 py-1 */
-  border: 1px solid #d1d5db; /* 对应border border-gray-300 */
-  border-radius: 0.25rem; /* 对应rounded */
-  background-color: #ffffff;
-  color: #111827;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.page-btn-isCurrent{
-  padding: 0.25rem 0.75rem; /* 对应px-3 py-1 */
-  border-radius: 0.25rem; /* 对应rounded */
-  background-color: #2563eb; /* 对应bg-blue-600 */
-  color: #ffffff;
-  border-color: #2563eb; /* 对应border-blue-600 */
-}
-
-.page-btn-isCurrent:hover {
-  background-color: #1d4ed8; /* 更深的蓝色 */
-}
-
-
-.page-btn-disabled {
-  opacity: 0.5; /* 对应disabled:opacity-50 */
-  cursor: not-allowed; /* 对应disabled:cursor-not-allowed */
-}
-.page-btn-active:hover {
-  background-color: #2563eb; /* 对应bg-blue-600 */
-  color: #ffffff;
-  border-color: #2563eb; /* 对应border-blue-600 */
+  .post-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>
