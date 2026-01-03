@@ -86,8 +86,20 @@
             </el-table-column>
             <el-table-column prop="lastLoginTime" label="最后登录" width="180" />
             <el-table-column prop="createTime" label="注册时间" width="180" />
-            <el-table-column label="操作" fixed="right" width="300">
-              <!-- 操作按钮保持不变 -->
+            <el-table-column label="操作" fixed="right" width="100">
+              <template #default="{ row }">
+                <!-- 红色边框样式的删除按钮 -->
+                <el-button 
+                  type="danger" 
+                  size="small" 
+                  @click="deleteUser(row.id)"
+                  plain
+                  round
+                  class="admin-delete-btn"
+                >
+                  删除
+                </el-button>
+              </template>
             </el-table-column>
           </el-table>
 
@@ -126,7 +138,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { Search } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 
 // 标签页状态（保持不变）
@@ -155,7 +167,8 @@ const loading = ref(false)
 
 // 重置密码相关（保持不变）
 const resetPasswordDialogVisible = ref(false)
-// 加载用户列表函数 - 按照 loadChatList 的风格重写
+
+// 加载用户列表函数
 const loadUserList = async () => {
   try {
     loading.value = true
@@ -178,7 +191,6 @@ const loadUserList = async () => {
     const response = await request.get('/admin/user/list', { params })
     console.log('接口返回完整响应:', response)
     
-    // 根据你的 loadChatList 和接口文档，code === 0 表示成功
     if (response.code === 200 && response.data) {
       // 直接赋值给 userList
       userList.records = response.data.records || []
@@ -217,6 +229,51 @@ const loadUserList = async () => {
     loading.value = false
   }
 }
+
+// 删除用户函数 - 完全仿照 deleteChat 的风格
+const deleteUser = async (userId) => {
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除该用户吗？删除后数据将无法恢复',
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    loading.value = true
+    const response = await request.delete(`/admin/user/${userId}`)
+    
+    if (response.code === 200) {
+      // 从当前列表中移除删除的用户
+      const index = userList.records.findIndex(user => user.id === Number(userId))
+      if (index > -1) {
+        userList.records.splice(index, 1)
+        // 更新总条数
+        userList.total = userList.total - 1
+      }
+      
+      ElMessage.success('用户删除成功')
+      
+      // 如果当前页没有数据了，且不是第一页，则加载前一页
+      if (userList.records.length === 0 && currentPage.value > 1) {
+        currentPage.value = currentPage.value - 1
+        loadUserList()
+      }
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`删除用户失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info('已取消删除')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
 // 搜索处理函数（搜索框和下拉框都会触发）
 const handleSearch = () => {
   // 搜索或筛选时，重置到第一页
@@ -262,4 +319,27 @@ onMounted(() => {
   padding: 0 10px;
 }
 
+/* 管理员操作按钮样式 */
+.admin-delete-btn {
+  border-color: #f56c6c;
+  color: #f56c6c;
+}
+
+.admin-delete-btn:hover {
+  background-color: #fef0f0;
+  border-color: #f56c6c;
+  color: #f56c6c;
+}
+
+/* 如果后续需要添加其他管理员操作按钮，可以使用类似的样式 */
+.admin-action-btn {
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
+
+.admin-action-btn:hover {
+  background-color: #fdf6ec;
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
 </style>
