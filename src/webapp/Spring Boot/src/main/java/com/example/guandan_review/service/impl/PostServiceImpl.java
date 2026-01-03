@@ -236,21 +236,12 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             List<PostListDTO> records = postMapper.selectPostList(
                     query.getKeyword(),
                     query.getPostType(),
-                    query.getUserId()
+                    query.getUserId(),
+                    query.getTagNames(),
+                    query.getTagNames() != null ? query.getTagNames().size() : 0
             );
 
-            LambdaQueryWrapper<Post> countWrapper = new LambdaQueryWrapper<Post>()
-                    .eq(query.getUserId() != null, Post::getUserId, query.getUserId())
-                    .eq(query.getPostType() != null && !query.getPostType().isEmpty(),
-                            Post::getPostType, query.getPostType())
-                    .and(query.getKeyword() != null && !query.getKeyword().isEmpty(),
-                            wrapper -> wrapper.like(Post::getTitle, query.getKeyword())
-                                    .or()
-                                    .like(Post::getContent, query.getKeyword()))
-                    .eq(Post::getIsDeleted, 0);
-
-            long total = postMapper.selectCount(countWrapper);
-
+            long total = records.size();
             PageResultDTO<PostListDTO> pageResult = new PageResultDTO<>();
             int pages = (int) Math.ceil((double) total / query.getSize());
 

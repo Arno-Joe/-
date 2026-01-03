@@ -52,7 +52,7 @@ logging:
     org.apache.ibatis: DEBUG
 
 model:
-  api-url: http://116.205.114.148:8081/api/guandan/chat
+  api-url: http://1.95.9.124:8081/api/guandan/chat
 
 jwt:
   secret: guandan_review_platform_gd_qsrwb_1234567890
@@ -61,7 +61,7 @@ jwt:
 file:
   upload:
     path: /opt/guandan/upload/
-  allowed-types: .txt,.json
+  allowed-types: .txt,.json,.jpg,.jpeg,.png,.gif,.bmp
   max-size: 20
   access-prefix: /api/file/
 
@@ -71,6 +71,13 @@ comment_file:
   allowed-types: .txt,.json,.jpg,.jpeg,.png,.gif,.bmp,.mp4,.avi,.mov,.wmv
   max-size: 100
   post-attachment-access-prefix: /api/file/post-attachment/
+
+avatar:
+  upload:
+    path: ${file.upload.path}/avatars/
+    max-size: 5
+  access-prefix: ${file.access-prefix}avatars/
+  default-avatar: https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png
 
 
 knife4j:

@@ -12,7 +12,9 @@ import java.util.List;
 public interface PostMapper extends BaseMapper<Post> {
     List<PostListDTO> selectPostList(@Param("keyword") String keyword,
                                      @Param("postType") String postType,
-                                     @Param("userId") Long userId);
+                                     @Param("userId") Long userId,
+                                     @Param("tagNames") List<String> tagNames,
+                                     @Param("tagCount") Integer tagCount);
     PostListDTO selectPostDetail(@Param("postId") Long postId);
     int incrementViewCount(@Param("postId") Long postId);
     int countByUserId(@Param("userId") Long userId);

@@ -19,7 +19,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/user/login",
-                        "/user/register"
+                        "/user/register",
+                        "/user/send-code",
+                        "/api/file/avatars/**"
                 )
                 .excludePathPatterns("/doc.html","/webjars/**", "/swagger-resources"
                         , "/swagger-resources/**", "/v3/**", "/favicon.ico", "Mozilla/**");

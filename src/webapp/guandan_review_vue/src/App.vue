@@ -1,12 +1,14 @@
 <template>
   <div id="app">
     <Navigation v-if="showNavigation" />
-    <Sidebar v-if="!isCollapsed"/>
+    <Sidebar v-if="!isCollapsed && showSidebar"/>
     <Header v-if="showHeader" />
     <router-view />
   </div>
   <!-- 收起/展开按钮 -->
-  <button class="collapse-btn" @click="toggleCollapse" ref="collapseBtnRef">
+  <button :class="{'collapse-btn':showSidebar,
+                    'collapse-btn-disabled':!showSidebar}"
+          @click="toggleCollapse" ref="collapseBtnRef">
     <span class="collapse-icon">☰</span>
   </button>
 </template>
@@ -31,10 +33,14 @@ export default {
     const isCollapsed = ref(false)
     const collapseBtnRef = ref(null);
     const showNavigation = computed(() => {
-      return route.name !== 'game' && route.name !== 'ChatMain' && route.name !== 'postPage' && route.name !== 'MyInfo' && route.name !== 'login'
+      return route.name !== 'game' && route.name !== 'ChatMain' && route.name !== 'postPage' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'register'
     })
     const showHeader = computed(() => {
-      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !=='game'&& route.name !== 'player'
+      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'
+    })
+
+    const showSidebar = computed(() => {
+      return route.name !== 'game'  && route.name !== 'login' && route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'
     })
 
     // 切换侧边栏收起状态
@@ -86,6 +92,7 @@ export default {
       toggleCollapse,
       isCollapsed,
       showHeader,
+      showSidebar,
       showNavigation
     }
   }
@@ -119,6 +126,10 @@ export default {
   transition: all 0.2s ease;
   z-index: 1000;
   font-size: 14px;
+}
+
+.collapse-btn-disabled{
+  display: none;
 }
 
 .collapse-btn:hover {
