@@ -57,6 +57,7 @@ import { ref, reactive, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../utils/request'
+import { fetchUserInfo } from '../utils/userInfo'
 
 const router = useRouter()
 
@@ -86,6 +87,11 @@ const handleLogin = async () => {
     localStorage.setItem('token', res.data.token)
     localStorage.setItem('username', form.username)
     localStorage.setItem('role', res.data.role)
+    localStorage.setItem('userId', res.data.userId)
+    const avatar = await fetchUserInfo()
+    if (avatar) {
+      localStorage.setItem('avatar', avatar)
+    }
     if (res.data.role === 'ADMIN') {
       ElMessage.success('登录成功，欢迎您，管理员！')
       router.push({ name: 'admin' })
