@@ -1,7 +1,5 @@
 <template>
   <el-container class="chat-container">
-
-
     <el-container class="chat-body">
       <!-- 左侧对话列表 -->
       <el-aside width="260px" class="chat-aside">
@@ -184,7 +182,7 @@ const scrollToBottom = () => {
 const router = useRouter()
 
 // 响应式数据
-const userAvatar = ref('https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png')
+const userAvatar = ref('')
 const userName = ref('')
 const modelAvatar = ref('https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a5494058f5061ecbpng.png')
 const chatList = ref([])
@@ -492,6 +490,8 @@ const handleUserCommand = (command) => {
     ).then(() => {
       localStorage.removeItem('token')
       localStorage.removeItem('username')
+      localStorage.removeItem('userId')
+      localStorage.removeItem('avatar')
       router.push('/')
       ElMessage.success('退出登录成功')
     })
@@ -535,8 +535,8 @@ onMounted(async () => {
 
     if (token && username) {
       userName.value = username
+      userAvatar.value = localStorage.getItem('avatar')
     } else {
-      // 如果没有token，重定向到登录页
       router.push('/')
       return
     }

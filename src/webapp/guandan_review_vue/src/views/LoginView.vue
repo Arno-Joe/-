@@ -57,6 +57,7 @@ import { ref, reactive, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../utils/request'
+import { fetchUserInfo } from '../utils/userInfo'
 
 const router = useRouter()
 
@@ -86,6 +87,10 @@ const handleLogin = async () => {
     localStorage.setItem('token', res.data.token)
     localStorage.setItem('username', form.username)
     localStorage.setItem('userId', res.data.userId)
+    const avatar = await fetchUserInfo()
+    if (avatar) {
+      localStorage.setItem('avatar', avatar)
+    }
     ElMessage.success('登录成功')
     router.push({ name: 'ChatMain' })
     emit('login-success')

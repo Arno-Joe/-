@@ -236,7 +236,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             List<PostListDTO> records = postMapper.selectPostList(
                     query.getKeyword(),
                     query.getPostType(),
-                    query.getUserId()
+                    query.getUserId(),
+                    query.getTagNames(),
+                    query.getTagNames() != null ? query.getTagNames().size() : 0
             );
 
             long total = records.size();
