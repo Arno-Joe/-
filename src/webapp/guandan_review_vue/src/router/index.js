@@ -22,6 +22,7 @@ const router = createRouter({
           component: () => import('../views/MyInfoView.vue'),
           props: true,
           meta: { requiresAuth: true }
+
       },
       {
           path: '/post-page',
@@ -29,6 +30,18 @@ const router = createRouter({
           component: () => import('../views/PostPage.vue'),
           meta: { requiresAuth: true }
       },
+      {
+          path: '/search',
+          name: 'SearchResult',
+          component: () => import('@/views/SearchResultPage.vue')
+      },
+      {
+          path: '/user/:userId/posts',
+          name: 'userPosts',
+          component: () => import('../views/UserPostsPage.vue'),
+          meta: { requiresAuth: true }
+      },
+
     {
         path: '/chat',
         name: 'ChatMain',

@@ -1,6 +1,7 @@
 <template>
   <div id="app">
     <Navigation v-if="showNavigation" />
+
     <Sidebar v-if="!isCollapsed && showSidebar"/>
     <Header v-if="showHeader" />
     <router-view />
@@ -110,7 +111,7 @@ export default {
 
 /* 折叠按钮样式 - 只在收起状态显示 */
 .collapse-btn {
-  position: absolute;
+  position: fixed;
   top: 10px;
   left: 10px;
   width: 30px;
@@ -131,7 +132,6 @@ export default {
 .collapse-btn-disabled{
   display: none;
 }
-
 .collapse-btn:hover {
   background-color: #e9ecef;
   color: #007bff;
