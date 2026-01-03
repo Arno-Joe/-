@@ -1,9 +1,8 @@
 <template>
-  <!-- 保持原有模板结构完全不变 -->
   <div class="admin-container">
     <div class="admin-header">
       <h1>管理员控制台</h1>
-      <el-button type="danger">退出登录</el-button>
+      <el-button type="danger" @click="handleLogout">退出登录</el-button>
     </div>
 
     <el-tabs v-model="activeTab" type="border-card" class="admin-tabs">
@@ -12,7 +11,6 @@
         <div class="tab-content">
           <div class="operation-bar">
             <div class="search-section">
-              <!-- 搜索框：用于传递keyword参数 -->
               <el-input
                 v-model="searchKeyword"
                 placeholder="搜索用户名/手机号/邮箱"
@@ -28,7 +26,6 @@
                 </template>
               </el-input>
               
-              <!-- 状态下拉栏：用于传递status参数 -->
               <el-select 
                 v-model="statusFilter" 
                 placeholder="状态筛选"
@@ -40,7 +37,6 @@
                 <el-option label="禁用" value="DISABLED" />
               </el-select>
               
-              <!-- 角色下拉栏（如果有用的话） -->
               <el-select 
                 v-model="roleFilter" 
                 placeholder="角色筛选"
@@ -57,7 +53,6 @@
             </div>
           </div>
 
-          <!-- 用户数据表格 -->
           <el-table
             :data="userList.records"
             style="width: 100%"
@@ -65,7 +60,6 @@
             border
             v-loading="loading"
           >
-            <!-- 表格列保持不变 -->
             <el-table-column prop="id" label="ID" width="80" />
             <el-table-column prop="username" label="用户名" width="150" />
             <el-table-column prop="phone" label="手机号" width="150" />
@@ -86,9 +80,43 @@
             </el-table-column>
             <el-table-column prop="lastLoginTime" label="最后登录" width="180" />
             <el-table-column prop="createTime" label="注册时间" width="180" />
-            <el-table-column label="操作" fixed="right" width="100">
+            <el-table-column label="操作" fixed="right" width="340">
               <template #default="{ row }">
-                <!-- 红色边框样式的删除按钮 -->
+                <el-button 
+                  v-if="row.status === 'ENABLED'"
+                  type="danger" 
+                  size="small" 
+                  @click="toggleUserStatus(row.id, 'DISABLED')"
+                  plain
+                  round
+                  class="admin-action-btn"
+                >
+                  封禁
+                </el-button>
+                <el-button 
+                  v-else
+                  type="success" 
+                  size="small" 
+                  @click="toggleUserStatus(row.id, 'ENABLED')"
+                  plain
+                  round
+                  class="admin-action-btn"
+                >
+                  解禁
+                </el-button>
+                
+                <el-button 
+                  type="warning" 
+                  size="small" 
+                  @click="resetUserPassword(row.id)"
+                  plain
+                  round
+                  class="admin-reset-btn"
+                  style="margin-left: 8px;"
+                >
+                  重置密码
+                </el-button>
+                
                 <el-button 
                   type="danger" 
                   size="small" 
@@ -96,6 +124,7 @@
                   plain
                   round
                   class="admin-delete-btn"
+                  style="margin-left: 8px;"
                 >
                   删除
                 </el-button>
@@ -103,7 +132,6 @@
             </el-table-column>
           </el-table>
 
-          <!-- 分页组件：用于传递current和size参数 -->
           <div class="pagination">
             <el-pagination
               v-model:current-page="currentPage"
@@ -118,20 +146,52 @@
         </div>
       </el-tab-pane>
 
-      <!-- 系统日志标签页（保持不变） -->
+      <!-- 系统日志标签页（简化版） -->
       <el-tab-pane label="系统日志" name="logs">
-        <!-- 原有内容 -->
+        <div class="tab-content">
+          <div class="operation-bar">
+            <div class="action-buttons">
+              <el-button @click="loadLogList">刷新日志</el-button>
+            </div>
+          </div>
+
+          <el-table
+            :data="logList.records"
+            style="width: 100%"
+            stripe
+            border
+            v-loading="logLoading"
+          >
+            <el-table-column prop="id" label="ID" width="80" />
+            <el-table-column prop="userId" label="用户ID" width="100" />
+            <el-table-column prop="conversationId" label="对话ID" width="100" />
+            <el-table-column prop="operationType" label="操作类型" width="150" />
+            <el-table-column prop="operationDetail" label="操作详情" min-width="250" />
+            <el-table-column prop="operationIp" label="操作IP" width="150" />
+            <el-table-column prop="operationResult" label="操作结果" width="100">
+              <template #default="{ row }">
+                <el-tag :type="row.operationResult === 'SUCCESS' ? 'success' : 'danger'">
+                  {{ row.operationResult === 'SUCCESS' ? '成功' : '失败' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="operationTime" label="操作时间" width="180" />
+          </el-table>
+
+          <div class="pagination">
+            <el-pagination
+              v-model:current-page="logCurrentPage"
+              v-model:page-size="logPageSize"
+              :total="logList.total"
+              :page-sizes="[10, 20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              @size-change="handleLogSizeChange"
+              @current-change="handleLogCurrentChange"
+            />
+          </div>
+        </div>
       </el-tab-pane>
     </el-tabs>
-
-    <!-- 重置密码对话框（保持不变） -->
-    <el-dialog
-      v-model="resetPasswordDialogVisible"
-      title="重置密码"
-      width="400px"
-    >
-      <!-- 原有内容 -->
-    </el-dialog>
   </div>
 </template>
 
@@ -139,76 +199,64 @@
 import { ref, reactive, onMounted } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
 import request from '@/utils/request'
 
-// 标签页状态（保持不变）
+const router = useRouter()
 const activeTab = ref('users')
 
-// 搜索和筛选参数
-const searchKeyword = ref('')      // 用于传递 keyword 参数
-const statusFilter = ref('')       // 用于传递 status 参数
-const roleFilter = ref('')         // 用于传递 role 参数（如果接口支持）
-
-// 分页参数
-const currentPage = ref(1)         // 用于传递 current 参数（当前页码）
-const pageSize = ref(10)           // 用于传递 size 参数（页大小）
-
-// 用户数据
+// ========== 用户管理相关变量 ==========
+const searchKeyword = ref('')
+const statusFilter = ref('')
+const roleFilter = ref('')
+const currentPage = ref(1)
+const pageSize = ref(10)
 const userList = reactive({
-  records: [],    // 当前页的数据列表
-  total: 0,       // 总数据条数
-  size: 0,        // 每页大小
-  current: 0,     // 当前页码
-  pages: 0        // 总页数
+  records: [],
+  total: 0,
+  size: 0,
+  current: 0,
+  pages: 0
 })
-
-// 加载状态
 const loading = ref(false)
 
-// 重置密码相关（保持不变）
-const resetPasswordDialogVisible = ref(false)
+// ========== 系统日志相关变量 ==========
+const logCurrentPage = ref(1)
+const logPageSize = ref(10)
+const logList = reactive({
+  records: [],
+  total: 0,
+  size: 0,
+  current: 0,
+  pages: 0
+})
+const logLoading = ref(false)
 
-// 加载用户列表函数
+// ========== 用户管理函数 ==========
 const loadUserList = async () => {
   try {
     loading.value = true
     
-    // 构建查询参数
     const params = {
       current: currentPage.value,
       size: pageSize.value,
       keyword: searchKeyword.value.trim(),
     }
     
-    // 只有用户明确选择了状态时才传递 status 参数
     if (statusFilter.value && (statusFilter.value === 'ENABLED' || statusFilter.value === 'DISABLED')) {
       params.status = statusFilter.value
     }
     
-    console.log('发送请求参数:', params)
-    
-    // 发送请求
     const response = await request.get('/admin/user/list', { params })
-    console.log('接口返回完整响应:', response)
     
     if (response.code === 200 && response.data) {
-      // 直接赋值给 userList
       userList.records = response.data.records || []
       userList.total = response.data.total || 0
       userList.size = response.data.size || pageSize.value
       userList.current = response.data.current || currentPage.value
       userList.pages = response.data.pages || 0
-      
-      console.log('加载成功，数据条数:', userList.records.length)
-      
-      // 如果没有数据，显示提示
-      if (userList.records.length === 0) {
-        console.log('用户列表为空')
-      }
     } else {
-      // 注意：这里使用 response.msg 而不是 response.data.msg
       ElMessage.warning(response.msg || '暂无用户数据')
-      // 清空数据
       userList.records = []
       userList.total = 0
       userList.size = 0
@@ -216,10 +264,7 @@ const loadUserList = async () => {
       userList.pages = 0
     }
   } catch (error) {
-    console.error('加载用户列表失败:', error)
-    // 按照 loadChatList 的错误处理方式
     ElMessage.error(`加载用户列表失败：${error.response?.data?.msg || error.message}`)
-    // 清空数据
     userList.records = []
     userList.total = 0
     userList.size = 0
@@ -230,7 +275,6 @@ const loadUserList = async () => {
   }
 }
 
-// 删除用户函数 - 完全仿照 deleteChat 的风格
 const deleteUser = async (userId) => {
   try {
     await ElMessageBox.confirm(
@@ -247,17 +291,14 @@ const deleteUser = async (userId) => {
     const response = await request.delete(`/admin/user/${userId}`)
     
     if (response.code === 200) {
-      // 从当前列表中移除删除的用户
       const index = userList.records.findIndex(user => user.id === Number(userId))
       if (index > -1) {
         userList.records.splice(index, 1)
-        // 更新总条数
         userList.total = userList.total - 1
       }
       
       ElMessage.success('用户删除成功')
       
-      // 如果当前页没有数据了，且不是第一页，则加载前一页
       if (userList.records.length === 0 && currentPage.value > 1) {
         currentPage.value = currentPage.value - 1
         loadUserList()
@@ -274,34 +315,177 @@ const deleteUser = async (userId) => {
   }
 }
 
-// 搜索处理函数（搜索框和下拉框都会触发）
+const toggleUserStatus = async (userId, newStatus) => {
+  try {
+    const actionText = newStatus === 'DISABLED' ? '封禁' : '解禁'
+    const confirmText = newStatus === 'DISABLED' 
+      ? '确定要封禁该用户吗？封禁后用户将无法登录系统' 
+      : '确定要解禁该用户吗？解禁后用户可以正常登录系统'
+    
+    await ElMessageBox.confirm(
+      confirmText,
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    loading.value = true
+    const response = await request.put(`/admin/user/${userId}/status?status=${newStatus}`)
+    
+    if (response.code === 200) {
+      const userIndex = userList.records.findIndex(user => user.id === Number(userId))
+      if (userIndex > -1) {
+        userList.records[userIndex].status = newStatus
+      }
+      
+      ElMessage.success(`用户${actionText}成功`)
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`${actionText}用户失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info(`已取消${actionText}`)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+const resetUserPassword = async (userId) => {
+  try {
+    const newPassword = 'Guandan123'
+    
+    await ElMessageBox.confirm(
+      `确定要将用户密码重置为：${newPassword} 吗？`,
+      '重置密码确认',
+      {
+        confirmButtonText: '确定重置',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    loading.value = true
+    const response = await request.put(`/admin/user/${userId}/reset-password?newPassword=${newPassword}`)
+    
+    if (response.code === 200) {
+      ElMessage.success(`密码重置成功！新密码为：${newPassword}，请提醒用户及时修改密码`)
+    } else {
+      ElMessage.error(response.msg || '密码重置失败')
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`重置密码失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info('已取消重置密码')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
 const handleSearch = () => {
-  // 搜索或筛选时，重置到第一页
   currentPage.value = 1
   loadUserList()
 }
 
-// 页大小改变处理函数
 const handleSizeChange = (newSize) => {
-  // 更改页大小时，重置到第一页
   currentPage.value = 1
   pageSize.value = newSize
   loadUserList()
 }
 
-// 页码改变处理函数
 const handleCurrentChange = (newPage) => {
-  // 翻页时，只更新页码，保持其他条件不变
   currentPage.value = newPage
   loadUserList()
 }
 
-// 初始化加载
+// ========== 系统日志函数 ==========
+// 加载日志列表（简化版，仅展示接口数据）
+const loadLogList = async () => {
+  try {
+    logLoading.value = true
+    
+    // 构建请求参数
+    const params = {
+      current: logCurrentPage.value,
+      size: logPageSize.value
+    }
+    
+    // 根据接口文档，需要传递空的logListDTO作为查询参数
+    const logListDTO = {}
+    params.logListDTO = JSON.stringify(logListDTO)
+    
+    // 发送请求
+    const response = await request.get('/admin', { params })
+    
+    if (response.code === 200 && response.data) {
+      logList.records = response.data.records || []
+      logList.total = response.data.total || 0
+      logList.size = response.data.size || logPageSize.value
+      logList.current = response.data.current || logCurrentPage.value
+      logList.pages = response.data.pages || 0
+    } else {
+      ElMessage.warning(response.msg || '暂无日志数据')
+      logList.records = []
+      logList.total = 0
+      logList.size = 0
+      logList.current = 0
+      logList.pages = 0
+    }
+  } catch (error) {
+    ElMessage.error(`加载日志列表失败：${error.response?.data?.msg || error.message}`)
+    logList.records = []
+    logList.total = 0
+    logList.size = 0
+    logList.current = 0
+    logList.pages = 0
+  } finally {
+    logLoading.value = false
+  }
+}
+
+// 日志分页大小改变
+const handleLogSizeChange = (newSize) => {
+  logCurrentPage.value = 1
+  logPageSize.value = newSize
+  loadLogList()
+}
+
+// 日志页码改变
+const handleLogCurrentChange = (newPage) => {
+  logCurrentPage.value = newPage
+  loadLogList()
+}
+
+// ========== 退出登录函数 ==========
+const handleLogout = () => {
+  ElMessageBox.confirm(
+    '确定要退出登录吗？',
+    '提示',
+    {
+      type: 'info'
+    }
+  ).then(() => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('username')
+    localStorage.removeItem('userId')
+    localStorage.removeItem('avatar')
+    router.push('/')
+    ElMessage.success('退出登录成功')
+  }).catch(() => {
+    ElMessage.info('已取消退出登录')
+  })
+}
+
+// ========== 初始化加载 ==========
 onMounted(() => {
-  // 默认加载第一页，每页10条
+  // 默认加载用户管理第一页
   loadUserList()
 })
-
 </script>
 
 <style scoped>
@@ -319,7 +503,33 @@ onMounted(() => {
   padding: 0 10px;
 }
 
-/* 管理员操作按钮样式 */
+.operation-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 0 10px;
+}
+
+.search-section {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding: 10px 0;
+}
+
 .admin-delete-btn {
   border-color: #f56c6c;
   color: #f56c6c;
@@ -331,7 +541,6 @@ onMounted(() => {
   color: #f56c6c;
 }
 
-/* 如果后续需要添加其他管理员操作按钮，可以使用类似的样式 */
 .admin-action-btn {
   border-color: #e6a23c;
   color: #e6a23c;
@@ -341,5 +550,49 @@ onMounted(() => {
   background-color: #fdf6ec;
   border-color: #e6a23c;
   color: #e6a23c;
+}
+
+.admin-reset-btn {
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
+
+.admin-reset-btn:hover {
+  background-color: #fdf6ec;
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
+
+.el-button--warning.is-plain {
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
+
+.el-button--warning.is-plain:hover {
+  background-color: #fdf6ec;
+  border-color: #e6a23c;
+  color: #e6a23c;
+}
+
+.el-button--success.is-plain {
+  border-color: #67c23a;
+  color: #67c23a;
+}
+
+.el-button--success.is-plain:hover {
+  background-color: #f0f9eb;
+  border-color: #67c23a;
+  color: #67c23a;
+}
+
+.el-button--danger.is-plain {
+  border-color: #f56c6c;
+  color: #f56c6c;
+}
+
+.el-button--danger.is-plain:hover {
+  background-color: #fef0f0;
+  border-color: #f56c6c;
+  color: #f56c6c;
 }
 </style>
