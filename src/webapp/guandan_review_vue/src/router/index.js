@@ -16,6 +16,12 @@ const router = createRouter({
         component: () => import('../views/RegisterView.vue'),
         meta: { requiresAuth: false }
     },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('../views/AdminView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true }  // 添加管理员权限要求
+    },
       {
           path: '/MyInfoView',
           name: 'MyInfo',
@@ -75,19 +81,42 @@ const router = createRouter({
     }
   ]
 })
-
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token')
+  const role = localStorage.getItem('role')
   const { isValid } = token ? parseJwt(token) : { isValid: false }
 
   if (to.name === 'login' || to.name === 'register') {
     if (token && isValid) {
-      next({ name: 'ChatMain' })
+      // 根据用户角色跳转
+      if (role === 'ADMIN') {
+        next({ name: 'admin' })
+      } else {
+        next({ name: 'ChatMain' })
+      }
     } else {
-      if (token && !isValid) localStorage.removeItem('token')
+      // 清除无效的存储
+      if (token && !isValid) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('role')
+        localStorage.removeItem('username')
+      }
       next()
     }
-  } else if (to.meta.requiresAuth) {
+  }
+    else if (to.meta.requiresAdmin) {
+    if (token && isValid && role === 'ADMIN') {
+      next()
+    } else {
+      localStorage.removeItem('token')
+      localStorage.removeItem('username')
+      localStorage.removeItem('role')
+      ElMessage.error('无管理员权限')
+      next({ name: 'login' })
+    }
+  }
+
+   else if (to.meta.requiresAuth) {
     if (token && isValid) {
       next()
     } else {
@@ -95,6 +124,7 @@ router.beforeEach((to, from, next) => {
       localStorage.removeItem('username')
       next({ name: 'login' })
     }
+  
   } else {
     next()
   }
