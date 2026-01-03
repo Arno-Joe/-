@@ -450,6 +450,9 @@
 </template>
 
 <script>
+import request from '@/utils/request'
+import { fetchUserInfo } from '../utils/userInfo'
+
 export default {
   name: 'MyInfoPage',
   data() {
@@ -727,39 +730,65 @@ export default {
     },
 
     // 更换头像
-    changeAvatar() {
-      // 创建一个隐藏的文件输入元素
-      const fileInput = document.createElement('input');
-      fileInput.type = 'file';
-      fileInput.accept = 'image/*'; // 只接受图片文件
-      fileInput.style.display = 'none';
+    async changeAvatar() {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.jpg,.jpeg,.png,.gif,.bmp';
+        fileInput.style.display = 'none';
+        fileInput.onchange = async (event) => {
+          const file = event.target.files[0];
 
-      // 添加文件选择事件监听器
-      fileInput.onchange = (event) => {
-        const file = event.target.files[0];
+          if (file) {
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp'];
+            const fileExtension = file.name.toLowerCase().split('.').pop();
+            const allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
 
-        if (file) {
-          // 验证是否为图片文件
-          if (!file.type.startsWith('image/')) {
-            alert('请选择图片文件！');
-            return;
+            if (!allowedTypes.includes(file.type) || !allowedExtensions.includes(fileExtension)) {
+              alert('请选择有效的图片文件：.jpg, .jpeg, .png, .gif, .bmp');
+              return;
+            }
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+              alert('文件大小不能超过5MB！');
+              return;
+            }
+            const userId = localStorage.getItem('userId');
+            if (!userId) {
+              alert('无法获取用户信息，请重新登录');
+              return;
+            }
+            try {
+              const formData = new FormData();
+              formData.append('avatar', file);
+              formData.append('userId', userId);
+
+              const response = await request.post('/user/upload-avatar', formData, {
+                headers: {
+                  'Content-Type': 'multipart/form-data'
+                }
+              });
+              if (response.code === 200) {
+                this.userInfo.avatar = URL.createObjectURL(file); // 使用Object URL显示新头像
+                const avatar = await fetchUserInfo();
+                localStorage.setItem('avatar', avatar);
+                alert('头像上传成功！');
+              } else {
+                alert(`上传失败：${response.msg || '未知错误'}`);
+              }
+            } catch (error) {
+              console.error('头像上传错误:', error);
+              if (error.response) {
+                alert(`上传失败：${error.response.data.msg || '服务器错误'}`);
+              } else {
+                alert('上传失败，请检查网络连接');
+              }
+            }
           }
-
-          // 创建预览URL
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            // 显示上传成功提示（不实际更新用户信息）
-            alert('上传成功！等待审核通过！（临时效果，刷新页面后将恢复默认头像）');
-          };
-          reader.readAsDataURL(file);
-        }
-      };
-
-      // 触发文件选择
-      document.body.appendChild(fileInput);
-      fileInput.click();
-      document.body.removeChild(fileInput);
-    },
+        };
+        document.body.appendChild(fileInput);
+        fileInput.click();
+        document.body.removeChild(fileInput);
+      },
 
     // 打开账号管理模态框
     openAccountModal() {

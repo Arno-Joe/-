@@ -5,13 +5,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotRound, ArrowDown} from '@element-plus/icons-vue'
 import router from "@/router/index.js";
 
-const userAvatar = ref('https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png')
+const userAvatar = ref('')
 const userName = ref('')
 
 // 生命周期
 onMounted( () => {
   const token = localStorage.getItem('token')
   const username = localStorage.getItem('username')
+  userAvatar.value = localStorage.getItem('avatar')
 
   if (token && username) {
     userName.value = username

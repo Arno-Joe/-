@@ -52,6 +52,19 @@
             OR p.content LIKE CONCAT('%', #{keyword}, '%')
             OR t.tag_name LIKE CONCAT('%', #{keyword}, '%'))
         </if>
+        <if test="tagNames != null and tagCount > 0">
+            AND p.id IN (
+            SELECT pt.post_id
+            FROM PostTag pt
+            JOIN Tag t ON pt.tag_id = t.id
+            WHERE t.tag_name IN
+            <foreach collection="tagNames" item="tagName" open="(" separator="," close=")">
+                #{tagName}
+            </foreach>
+            GROUP BY pt.post_id
+            HAVING COUNT(DISTINCT t.id) = #{tagCount}
+            )
+        </if>
         <if test="postType != null and postType != ''">
             AND p.post_type = #{postType}
         </if>
