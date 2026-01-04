@@ -108,7 +108,7 @@
                 <el-button 
                   type="warning" 
                   size="small" 
-                  @click="resetUserPassword(row.id)"
+                  @click="resetUserPassword(row.id, row.email)"
                   plain
                   round
                   class="admin-reset-btn"
@@ -354,12 +354,13 @@ const toggleUserStatus = async (userId, newStatus) => {
   }
 }
 
-const resetUserPassword = async (userId) => {
+// 重置密码函数 - 更新为包含发送通知功能
+const resetUserPassword = async (userId, userEmail) => {
   try {
     const newPassword = 'Guandan123'
     
     await ElMessageBox.confirm(
-      `确定要将用户密码重置为：${newPassword} 吗？`,
+      `确定要将用户密码重置为：${newPassword} 吗？密码重置后将会向用户发送通知邮件。`,
       '重置密码确认',
       {
         confirmButtonText: '确定重置',
@@ -369,12 +370,36 @@ const resetUserPassword = async (userId) => {
     )
     
     loading.value = true
-    const response = await request.put(`/admin/user/${userId}/reset-password?newPassword=${newPassword}`)
     
-    if (response.code === 200) {
-      ElMessage.success(`密码重置成功！新密码为：${newPassword}，请提醒用户及时修改密码`)
+    // 先调用重置密码接口
+    const passwordResponse = await request.put(`/admin/user/${userId}/reset-password?newPassword=${newPassword}`)
+    
+    if (passwordResponse.code === 200) {
+      // 密码重置成功，现在发送通知
+      try {
+        if (userEmail) {
+          const noticeRequestDTO = {
+            email: userEmail,
+            newPassword: newPassword
+          }
+          
+          const noticeResponse = await request.post('/admin/send-notice', noticeRequestDTO)
+          
+          if (noticeResponse.code === 200) {
+            ElMessage.success(`密码重置成功！新密码为：${newPassword}，已向用户邮箱 ${userEmail} 发送通知`)
+          } else {
+            ElMessage.success(`密码重置成功！新密码为：${newPassword}，但通知发送失败：${noticeResponse.msg}`)
+          }
+        } else {
+          ElMessage.success(`密码重置成功！新密码为：${newPassword}，但用户邮箱为空，无法发送通知`)
+        }
+      } catch (noticeError) {
+        // 通知发送失败，但密码重置成功
+        ElMessage.success(`密码重置成功！新密码为：${newPassword}，但通知发送失败：${noticeError.response?.data?.msg || noticeError.message}`)
+      }
     } else {
-      ElMessage.error(response.msg || '密码重置失败')
+      // 密码重置失败
+      ElMessage.error(passwordResponse.msg || '密码重置失败')
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -404,22 +429,18 @@ const handleCurrentChange = (newPage) => {
 }
 
 // ========== 系统日志函数 ==========
-// 加载日志列表（简化版，仅展示接口数据）
 const loadLogList = async () => {
   try {
     logLoading.value = true
     
-    // 构建请求参数
     const params = {
       current: logCurrentPage.value,
       size: logPageSize.value
     }
     
-    // 根据接口文档，需要传递空的logListDTO作为查询参数
     const logListDTO = {}
     params.logListDTO = JSON.stringify(logListDTO)
     
-    // 发送请求
     const response = await request.get('/admin', { params })
     
     if (response.code === 200 && response.data) {
@@ -448,14 +469,12 @@ const loadLogList = async () => {
   }
 }
 
-// 日志分页大小改变
 const handleLogSizeChange = (newSize) => {
   logCurrentPage.value = 1
   logPageSize.value = newSize
   loadLogList()
 }
 
-// 日志页码改变
 const handleLogCurrentChange = (newPage) => {
   logCurrentPage.value = newPage
   loadLogList()
@@ -483,7 +502,6 @@ const handleLogout = () => {
 
 // ========== 初始化加载 ==========
 onMounted(() => {
-  // 默认加载用户管理第一页
   loadUserList()
 })
 </script>
