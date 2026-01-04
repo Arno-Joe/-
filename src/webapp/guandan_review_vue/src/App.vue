@@ -37,11 +37,11 @@ export default {
       return route.name === 'setup' || route.name === 'home'
     })
     const showHeader = computed(() => {
-      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'
+      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin'
     })
 
     const showSidebar = computed(() => {
-      return route.name !== 'game'  && route.name !== 'login' && route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'
+      return route.name !== 'game' && route.name !== 'login' && route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin'
     })
 
     // 切换侧边栏收起状态
