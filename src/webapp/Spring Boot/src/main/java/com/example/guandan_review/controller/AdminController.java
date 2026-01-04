@@ -2,14 +2,11 @@ package com.example.guandan_review.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.example.guandan_review.annotation.RequireAdmin;
-import com.example.guandan_review.dto.CommonResp;
-import com.example.guandan_review.dto.LogListDTO;
-import com.example.guandan_review.dto.UserListDTO;
-import com.example.guandan_review.dto.UserInfoDTO;
+import com.example.guandan_review.dto.*;
 import com.example.guandan_review.entity.OperationLog;
 import com.example.guandan_review.enums.UserStatus;
 import com.example.guandan_review.service.AdminService;
+import com.example.guandan_review.service.MailService;
 import com.example.guandan_review.service.OperationLogService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +19,8 @@ public class AdminController {
     private AdminService adminService;
     @Autowired
     private OperationLogService operationLogService;
+    @Autowired
+    private MailService mailService;
     @GetMapping("/user/list")
     //@RequireAdmin
     public CommonResp<IPage<UserInfoDTO>> getUserList(@Valid UserListDTO userListDTO) {
@@ -78,5 +77,15 @@ public class AdminController {
         Page<OperationLog> page = new Page<>(current, size);
         IPage<OperationLog> logPage = operationLogService.getLogList(page, logListDTO);
         return CommonResp.success(logPage);
+    }
+
+    @PostMapping("/send-notice")
+    public CommonResp<String> sendNotice(@Valid @RequestBody NoticeRequestDTO request) {
+        try {
+            mailService.sendNotice(request.getEmail(), request.getNewPassword());
+            return CommonResp.success("通知发送成功！");
+        } catch (Exception e) {
+            return CommonResp.fail("发送失败：" + e.getMessage());
+        }
     }
 }

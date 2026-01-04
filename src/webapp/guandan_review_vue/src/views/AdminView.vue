@@ -25,9 +25,9 @@
                   </el-button>
                 </template>
               </el-input>
-              
-              <el-select 
-                v-model="statusFilter" 
+
+              <el-select
+                v-model="statusFilter"
                 placeholder="状态筛选"
                 @change="handleSearch"
                 clearable
@@ -36,9 +36,9 @@
                 <el-option label="启用" value="ENABLED" />
                 <el-option label="禁用" value="DISABLED" />
               </el-select>
-              
-              <el-select 
-                v-model="roleFilter" 
+
+              <el-select
+                v-model="roleFilter"
                 placeholder="角色筛选"
                 @change="handleSearch"
                 clearable
@@ -82,10 +82,10 @@
             <el-table-column prop="createTime" label="注册时间" width="180" />
             <el-table-column label="操作" fixed="right" width="340">
               <template #default="{ row }">
-                <el-button 
+                <el-button
                   v-if="row.status === 'ENABLED'"
-                  type="danger" 
-                  size="small" 
+                  type="danger"
+                  size="small"
                   @click="toggleUserStatus(row.id, 'DISABLED')"
                   plain
                   round
@@ -93,10 +93,10 @@
                 >
                   封禁
                 </el-button>
-                <el-button 
+                <el-button
                   v-else
-                  type="success" 
-                  size="small" 
+                  type="success"
+                  size="small"
                   @click="toggleUserStatus(row.id, 'ENABLED')"
                   plain
                   round
@@ -104,10 +104,10 @@
                 >
                   解禁
                 </el-button>
-                
-                <el-button 
-                  type="warning" 
-                  size="small" 
+
+                <el-button
+                  type="warning"
+                  size="small"
                   @click="resetUserPassword(row.id, row.email)"
                   plain
                   round
@@ -116,10 +116,10 @@
                 >
                   重置密码
                 </el-button>
-                
-                <el-button 
-                  type="danger" 
-                  size="small" 
+
+                <el-button
+                  type="danger"
+                  size="small"
                   @click="deleteUser(row.id)"
                   plain
                   round
@@ -236,19 +236,19 @@ const logLoading = ref(false)
 const loadUserList = async () => {
   try {
     loading.value = true
-    
+
     const params = {
       current: currentPage.value,
       size: pageSize.value,
       keyword: searchKeyword.value.trim(),
     }
-    
+
     if (statusFilter.value && (statusFilter.value === 'ENABLED' || statusFilter.value === 'DISABLED')) {
       params.status = statusFilter.value
     }
-    
+
     const response = await request.get('/admin/user/list', { params })
-    
+
     if (response.code === 200 && response.data) {
       userList.records = response.data.records || []
       userList.total = response.data.total || 0
@@ -286,19 +286,19 @@ const deleteUser = async (userId) => {
         type: 'warning'
       }
     )
-    
+
     loading.value = true
     const response = await request.delete(`/admin/user/${userId}`)
-    
+
     if (response.code === 200) {
       const index = userList.records.findIndex(user => user.id === Number(userId))
       if (index > -1) {
         userList.records.splice(index, 1)
         userList.total = userList.total - 1
       }
-      
+
       ElMessage.success('用户删除成功')
-      
+
       if (userList.records.length === 0 && currentPage.value > 1) {
         currentPage.value = currentPage.value - 1
         loadUserList()
@@ -318,10 +318,10 @@ const deleteUser = async (userId) => {
 const toggleUserStatus = async (userId, newStatus) => {
   try {
     const actionText = newStatus === 'DISABLED' ? '封禁' : '解禁'
-    const confirmText = newStatus === 'DISABLED' 
-      ? '确定要封禁该用户吗？封禁后用户将无法登录系统' 
+    const confirmText = newStatus === 'DISABLED'
+      ? '确定要封禁该用户吗？封禁后用户将无法登录系统'
       : '确定要解禁该用户吗？解禁后用户可以正常登录系统'
-    
+
     await ElMessageBox.confirm(
       confirmText,
       '提示',
@@ -331,16 +331,16 @@ const toggleUserStatus = async (userId, newStatus) => {
         type: 'warning'
       }
     )
-    
+
     loading.value = true
     const response = await request.put(`/admin/user/${userId}/status?status=${newStatus}`)
-    
+
     if (response.code === 200) {
       const userIndex = userList.records.findIndex(user => user.id === Number(userId))
       if (userIndex > -1) {
         userList.records[userIndex].status = newStatus
       }
-      
+
       ElMessage.success(`用户${actionText}成功`)
     }
   } catch (error) {
@@ -358,7 +358,7 @@ const toggleUserStatus = async (userId, newStatus) => {
 const resetUserPassword = async (userId, userEmail) => {
   try {
     const newPassword = 'Guandan123'
-    
+
     await ElMessageBox.confirm(
       `确定要将用户密码重置为：${newPassword} 吗？密码重置后将会向用户发送通知邮件。`,
       '重置密码确认',
@@ -368,12 +368,12 @@ const resetUserPassword = async (userId, userEmail) => {
         type: 'warning'
       }
     )
-    
+
     loading.value = true
-    
+
     // 先调用重置密码接口
     const passwordResponse = await request.put(`/admin/user/${userId}/reset-password?newPassword=${newPassword}`)
-    
+
     if (passwordResponse.code === 200) {
       // 密码重置成功，现在发送通知
       try {
@@ -382,9 +382,9 @@ const resetUserPassword = async (userId, userEmail) => {
             email: userEmail,
             newPassword: newPassword
           }
-          
+
           const noticeResponse = await request.post('/admin/send-notice', noticeRequestDTO)
-          
+
           if (noticeResponse.code === 200) {
             ElMessage.success(`密码重置成功！新密码为：${newPassword}，已向用户邮箱 ${userEmail} 发送通知`)
           } else {
@@ -432,17 +432,17 @@ const handleCurrentChange = (newPage) => {
 const loadLogList = async () => {
   try {
     logLoading.value = true
-    
+
     const params = {
       current: logCurrentPage.value,
       size: logPageSize.value
     }
-    
+
     const logListDTO = {}
     params.logListDTO = JSON.stringify(logListDTO)
-    
+
     const response = await request.get('/admin', { params })
-    
+
     if (response.code === 200 && response.data) {
       logList.records = response.data.records || []
       logList.total = response.data.total || 0

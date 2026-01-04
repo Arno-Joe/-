@@ -7,12 +7,15 @@ import com.example.guandan_review.dto.MessageSendReq;
 import com.example.guandan_review.dto.MessageResp;
 import com.example.guandan_review.entity.Conversation;
 import com.example.guandan_review.entity.Message;
+import com.example.guandan_review.enums.OperationResult;
 import com.example.guandan_review.enums.SenderType;
 import com.example.guandan_review.mapper.ConversationMapper;
 import com.example.guandan_review.mapper.MessageMapper;
 import com.example.guandan_review.service.InputSourceService;
 import com.example.guandan_review.service.MessageService;
+import com.example.guandan_review.service.OperationLogService;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -32,7 +35,6 @@ import java.util.stream.Collectors;
 public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> implements MessageService {
 
     private final ConversationMapper conversationMapper;
-
     @Resource
     private RestTemplate restTemplate;
 

@@ -59,6 +59,13 @@ public class ConversationController {
         return success ? CommonResp.success() : CommonResp.fail("删除失败");
     }
 
+    @PutMapping("/{conversationId}/name")
+    public CommonResp<Void> changeConversationName(@PathVariable Long conversationId, @RequestParam String newName) {
+        Long userId = UserContext.getUserId();
+        conversationService.changeConversationName(userId, conversationId, newName);
+        return CommonResp.success();
+    }
+
     @PostMapping("/message/send")
     public CommonResp<MessageResp> sendMessage(@Valid @RequestBody MessageSendReq req) {
         Long userId = UserContext.getUserId();

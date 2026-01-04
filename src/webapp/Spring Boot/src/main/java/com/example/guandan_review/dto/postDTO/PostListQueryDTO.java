@@ -14,4 +14,5 @@ public class PostListQueryDTO {
     private String sortField;     // 排序字段
     private String sortOrder;     // 排序方向，ASC/DESC
     private List<String> tagNames;
+    private Boolean fuzzyTagSearch = false;
 }

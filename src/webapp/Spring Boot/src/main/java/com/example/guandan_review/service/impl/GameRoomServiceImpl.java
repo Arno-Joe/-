@@ -23,15 +23,17 @@ public class GameRoomServiceImpl implements GameRoomService {
     private static final long ROOM_EXPIRE_HOURS = 4;
 
     @Override
-    public String createRoom(Long userId, String userName) {
+    public String createRoom(Long userId, String userName,String avatar) {
         String roomId = UUID.randomUUID().toString().substring(0, 6);
         RoomInfo room = new RoomInfo();
         room.setRoomId(roomId);
         room.setOwnerId(userId);
+        room.setScores(new int[]{2,2});
         Player owner = new Player();
         owner.setUserId(userId);
         owner.setUserName(userName);
         owner.setReady(false);
+        owner.setAvatar(avatar);
         room.getPlayers().add(owner);
         stringRedisTemplate.opsForValue().set(
                 ROOM_PREFIX + roomId,
@@ -43,7 +45,7 @@ public class GameRoomServiceImpl implements GameRoomService {
     }
 
     @Override
-    public boolean joinRoom(String roomId, Long userId, String userName) {
+    public boolean joinRoom(String roomId, Long userId, String userName,String avatar) {
         String roomKey = ROOM_PREFIX + roomId;
         if (!redisLockUtils.lock(roomId, 5)) {
             throw new RuntimeException("操作太频繁，请稍后重试");
@@ -71,6 +73,7 @@ public class GameRoomServiceImpl implements GameRoomService {
             player.setUserId(userId);
             player.setUserName(userName);
             player.setReady(false);
+            player.setAvatar(avatar);
             room.getPlayers().add(player);
 
             stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);

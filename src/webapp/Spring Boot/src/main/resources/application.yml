@@ -70,7 +70,7 @@ comment_file:
     post-attachment-path: /opt/guandan/upload/post_attachments/
   allowed-types: .txt,.json,.jpg,.jpeg,.png,.gif,.bmp,.mp4,.avi,.mov,.wmv
   max-size: 100
-  post-attachment-access-prefix: /api/file/post-attachment/
+  post-attachment-access-prefix: /api/forum/attachment/preview/
 
 avatar:
   upload:
@@ -78,6 +78,7 @@ avatar:
     max-size: 5
   access-prefix: ${file.access-prefix}avatars/
   default-avatar: https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png
+  full-url-prefix: http://113.44.158.129:8082${file.access-prefix}avatars/
 
 
 knife4j:
