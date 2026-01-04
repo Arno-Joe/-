@@ -379,6 +379,7 @@ const deleteChat = async (chatId) => {
           currentChat.value = null
         } else if (isCurrentChat) {
           currentChat.value = chatList.value[0]
+          await loadChatHistory(currentChat.value.id)
         }
         ElMessage.success('对话删除成功')
       }
@@ -393,8 +394,7 @@ const deleteChat = async (chatId) => {
     loading.value = false
   }
 }
-  await loadChatHistory(currentChat.value.id)
-        
+
 // 发送消息
 const handleSendMessage = async () => {
   const content = inputContent.value.trim()
