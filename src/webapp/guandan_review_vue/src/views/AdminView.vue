@@ -25,9 +25,9 @@
                   </el-button>
                 </template>
               </el-input>
-              
-              <el-select 
-                v-model="statusFilter" 
+
+              <el-select
+                v-model="statusFilter"
                 placeholder="状态筛选"
                 @change="handleSearch"
                 clearable
@@ -36,9 +36,9 @@
                 <el-option label="启用" value="ENABLED" />
                 <el-option label="禁用" value="DISABLED" />
               </el-select>
-              
-              <el-select 
-                v-model="roleFilter" 
+
+              <el-select
+                v-model="roleFilter"
                 placeholder="角色筛选"
                 @change="handleSearch"
                 clearable
@@ -83,10 +83,10 @@
             <el-table-column prop="createTime" label="注册时间" width="180" />
             <el-table-column label="操作" fixed="right" width="340">
               <template #default="{ row }">
-                <el-button 
+                <el-button
                   v-if="row.status === 'ENABLED'"
-                  type="danger" 
-                  size="small" 
+                  type="danger"
+                  size="small"
                   @click="toggleUserStatus(row.id, 'DISABLED')"
                   plain
                   round
@@ -94,10 +94,10 @@
                 >
                   封禁
                 </el-button>
-                <el-button 
+                <el-button
                   v-else
-                  type="success" 
-                  size="small" 
+                  type="success"
+                  size="small"
                   @click="toggleUserStatus(row.id, 'ENABLED')"
                   plain
                   round
@@ -105,10 +105,10 @@
                 >
                   解禁
                 </el-button>
-                
-                <el-button 
-                  type="warning" 
-                  size="small" 
+
+                <el-button
+                  type="warning"
+                  size="small"
                   @click="resetUserPassword(row.id, row.email)"
                   plain
                   round
@@ -117,10 +117,10 @@
                 >
                   重置密码
                 </el-button>
-                
-                <el-button 
-                  type="danger" 
-                  size="small" 
+
+                <el-button
+                  type="danger"
+                  size="small"
                   @click="deleteUser(row.id)"
                   plain
                   round
@@ -137,7 +137,7 @@
             <!-- 修改后的分页组件，使用输入框手动输入页数大小 -->
             <div class="pagination-controls">
               <span class="pagination-total">共 {{ userList.total }} 条记录</span>
-              
+
               <div class="page-size-input">
                 <span>每页显示：</span>
                 <el-input-number
@@ -152,7 +152,7 @@
                 />
                 <span>条</span>
               </div>
-              
+
               <div class="page-jump">
                 <span>前往第</span>
                 <el-input-number
@@ -168,7 +168,7 @@
                 <span>页</span>
                 <span class="total-pages">/ 共 {{ userList.pages || 1 }} 页</span>
               </div>
-              
+
               <div class="page-buttons">
                 <el-button
                   :disabled="currentPage <= 1"
@@ -227,7 +227,7 @@
             <!-- 修改后的日志分页组件，同样使用输入框手动输入页数大小 -->
             <div class="pagination-controls">
               <span class="pagination-total">共 {{ logList.total }} 条记录</span>
-              
+
               <div class="page-size-input">
                 <span>每页显示：</span>
                 <el-input-number
@@ -242,7 +242,7 @@
                 />
                 <span>条</span>
               </div>
-              
+
               <div class="page-jump">
                 <span>前往第</span>
                 <el-input-number
@@ -258,7 +258,7 @@
                 <span>页</span>
                 <span class="total-pages">/ 共 {{ logList.pages || 1 }} 页</span>
               </div>
-              
+
               <div class="page-buttons">
                 <el-button
                   :disabled="logCurrentPage <= 1"
@@ -325,19 +325,19 @@ const logLoading = ref(false)
 const loadUserList = async () => {
   try {
     loading.value = true
-    
+
     const params = {
       current: currentPage.value,
       size: pageSize.value,
       keyword: searchKeyword.value.trim(),
     }
-    
+
     if (statusFilter.value && (statusFilter.value === 'ENABLED' || statusFilter.value === 'DISABLED')) {
       params.status = statusFilter.value
     }
-    
+
     const response = await request.get('/admin/user/list', { params })
-    
+
     if (response.code === 200 && response.data) {
       userList.records = response.data.records || []
       userList.total = response.data.total || 0
@@ -404,17 +404,17 @@ const handleSearch = () => {
 const loadLogList = async () => {
   try {
     logLoading.value = true
-    
+
     const params = {
       current: logCurrentPage.value,
       size: logPageSize.value
     }
-    
+
     const logListDTO = {}
     params.logListDTO = JSON.stringify(logListDTO)
-    
+
     const response = await request.get('/admin', { params })
-    
+
     if (response.code === 200 && response.data) {
       logList.records = response.data.records || []
       logList.total = response.data.total || 0
@@ -473,10 +473,10 @@ const handleLogout = () => {
     localStorage.removeItem('username')
     localStorage.removeItem('userId')
     localStorage.removeItem('avatar')
-    
+
     // 跳转到登录界面
     router.push('/')
-    
+
     ElMessage.success('退出登录成功')
   }).catch(() => {
     ElMessage.info('已取消退出登录')
@@ -644,23 +644,23 @@ onMounted(() => {
     flex-direction: column;
     gap: 15px;
   }
-  
+
   .search-section {
     flex-direction: column;
     align-items: flex-start;
     width: 100%;
   }
-  
+
   .search-section .el-input {
     width: 100% !important;
   }
-  
+
   .operation-bar {
     flex-direction: column;
     align-items: flex-start;
     gap: 15px;
   }
-  
+
   .action-buttons {
     width: 100%;
     justify-content: flex-end;
