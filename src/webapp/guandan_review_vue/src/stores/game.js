@@ -4,7 +4,7 @@ export const useGameStore = defineStore('game', {
   state: () => ({
     user: {
       userId: localStorage.getItem('userId') ,
-      userName: localStorage.getItem('username')
+      userName: localStorage.getItem('username'),
       avatar: localStorage.getItem('avatar')
     },
     currentRoom: null,
