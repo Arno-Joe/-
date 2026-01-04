@@ -52,19 +52,30 @@
             OR p.content LIKE CONCAT('%', #{keyword}, '%')
             OR t.tag_name LIKE CONCAT('%', #{keyword}, '%'))
         </if>
-        <if test="tagNames != null and tagCount > 0">
+        <if test="tagNames != null and tagNames.size() > 0">
             AND p.id IN (
             SELECT pt.post_id
             FROM PostTag pt
             JOIN Tag t ON pt.tag_id = t.id
-            WHERE t.tag_name IN
-            <foreach collection="tagNames" item="tagName" open="(" separator="," close=")">
-                #{tagName}
-            </foreach>
+            WHERE
+            <if test="fuzzyTagSearch != null and fuzzyTagSearch == true">
+                <foreach collection="tagNames" item="tagName" separator=" OR ">
+                    t.tag_name LIKE CONCAT('%', #{tagName}, '%')
+                </foreach>
+            </if>
+            <if test="fuzzyTagSearch == null or fuzzyTagSearch == false">
+                t.tag_name IN
+                <foreach collection="tagNames" item="tagName" open="(" separator="," close=")">
+                    #{tagName}
+                </foreach>
+            </if>
             GROUP BY pt.post_id
-            HAVING COUNT(DISTINCT t.id) = #{tagCount}
+            <if test="fuzzyTagSearch == null or fuzzyTagSearch == false">
+                HAVING COUNT(DISTINCT t.id) = #{tagCount}
+            </if>
             )
         </if>
+
         <if test="postType != null and postType != ''">
             AND p.post_type = #{postType}
         </if>

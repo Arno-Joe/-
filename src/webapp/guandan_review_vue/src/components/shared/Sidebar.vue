@@ -1,12 +1,12 @@
 <template>
   <!-- 侧边栏容器 -->
   <div class="sidebar">
-    <!-- 第一个区域：AI分析 -->
+    <!-- AI分析 -->
     <div class="sidebar-section">
       <router-link to="/chat" class="sidebar-item">AI分析</router-link>
     </div>
 
-    <!-- 第二个区域：论坛相关 -->
+    <!-- 论坛相关 -->
     <div class="sidebar-section">
       <div class="accordion-header " @click="toggle">
         <span :class="{'accordion-item-open':isOpen,'accordion-item-close':!isOpen}"
@@ -26,7 +26,10 @@
 
     </div>
 
-    <!-- 第三个区域：我的信息 -->
+    <div class="sidebar-section">
+          <router-link to="/gameHall" class="sidebar-item">对局大厅</router-link>
+    </div>
+    <!-- 我的信息 -->
     <div class="sidebar-section">
       <router-link to="/MyInfoView" class="sidebar-item">我的信息</router-link>
     </div>

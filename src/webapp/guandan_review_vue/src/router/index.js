@@ -16,6 +16,12 @@ const router = createRouter({
         component: () => import('../views/RegisterView.vue'),
         meta: { requiresAuth: false }
     },
+    {
+          path: '/admin',
+          name: 'admin',
+          component: () => import('../views/AdminView.vue'),
+          meta: { requiresAuth: true, requiresAdmin: true }
+    },
       {
           path: '/MyInfoView',
           name: 'MyInfo',
@@ -33,7 +39,8 @@ const router = createRouter({
       {
           path: '/search',
           name: 'SearchResult',
-          component: () => import('@/views/SearchResultPage.vue')
+          component: () => import('@/views/SearchResultPage.vue'),
+          meta: { requiresAuth: true }
       },
       {
           path: '/user/:userId/posts',
@@ -41,7 +48,18 @@ const router = createRouter({
           component: () => import('../views/UserPostsPage.vue'),
           meta: { requiresAuth: true }
       },
-
+      {
+          path: '/gameHall',
+          name: 'GameHall',
+          component: () => import('@/views/GameHall.vue'),
+          meta: { requiresAuth: true }
+      },
+      {
+                path: '/onlineGame',
+                name: 'OnlineGame',
+                component: () => import('@/views/OnlineGame.vue'),
+                meta: { requiresAuth: true }
+      },
     {
         path: '/chat',
         name: 'ChatMain',
@@ -78,16 +96,38 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token')
+  const role = localStorage.getItem('role')
   const { isValid } = token ? parseJwt(token) : { isValid: false }
 
   if (to.name === 'login' || to.name === 'register') {
     if (token && isValid) {
-      next({ name: 'ChatMain' })
+      if (role === 'ADMIN') {
+        next({ name: 'admin' })
+      } else {
+        next({ name: 'ChatMain' })
+      }
     } else {
-      if (token && !isValid) localStorage.removeItem('token')
+      if (token && !isValid) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('role')
+        localStorage.removeItem('username')
+      }
       next()
     }
-  } else if (to.meta.requiresAuth) {
+  }
+    else if (to.meta.requiresAdmin) {
+    if (token && isValid && role === 'ADMIN') {
+      next()
+    } else {
+      localStorage.removeItem('token')
+      localStorage.removeItem('username')
+      localStorage.removeItem('role')
+      ElMessage.error('无管理员权限')
+      next({ name: 'login' })
+    }
+  }
+
+   else if (to.meta.requiresAuth) {
     if (token && isValid) {
       next()
     } else {
@@ -95,6 +135,7 @@ router.beforeEach((to, from, next) => {
       localStorage.removeItem('username')
       next({ name: 'login' })
     }
+
   } else {
     next()
   }

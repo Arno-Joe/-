@@ -215,7 +215,7 @@ const previewFile = async (inputSourceId) => {
       responseType: 'blob'
     });
 
-    const blob = new Blob([response], {
+    const blob = new Blob([response.data], {
       type: response.headers['content-type'] || 'text/plain'
     });
     const previewUrl = window.URL.createObjectURL(blob);
@@ -239,7 +239,7 @@ const downloadFile = async (inputSourceId, fileName) => {
       url: `/file/download/${inputSourceId}`,
       responseType: 'blob'
     })
-    const url = window.URL.createObjectURL(new Blob([response]))
+    const url = window.URL.createObjectURL(new Blob([response.data]))
     const link = document.createElement('a')
     link.href = url
     link.setAttribute('download', fileName)
