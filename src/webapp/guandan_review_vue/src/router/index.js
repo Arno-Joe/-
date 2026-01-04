@@ -17,10 +17,10 @@ const router = createRouter({
         meta: { requiresAuth: false }
     },
     {
-      path: '/admin',
-      name: 'admin',
-      component: () => import('../views/AdminView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true }  // 添加管理员权限要求
+          path: '/admin',
+          name: 'admin',
+          component: () => import('../views/AdminView.vue'),
+          meta: { requiresAuth: true, requiresAdmin: true }
     },
       {
           path: '/MyInfoView',
@@ -39,7 +39,8 @@ const router = createRouter({
       {
           path: '/search',
           name: 'SearchResult',
-          component: () => import('@/views/SearchResultPage.vue')
+          component: () => import('@/views/SearchResultPage.vue'),
+          meta: { requiresAuth: true }
       },
       {
           path: '/user/:userId/posts',
@@ -47,7 +48,18 @@ const router = createRouter({
           component: () => import('../views/UserPostsPage.vue'),
           meta: { requiresAuth: true }
       },
-
+      {
+          path: '/gameHall',
+          name: 'GameHall',
+          component: () => import('@/views/GameHall.vue'),
+          meta: { requiresAuth: true }
+      },
+      {
+                path: '/onlineGame',
+                name: 'OnlineGame',
+                component: () => import('@/views/OnlineGame.vue'),
+                meta: { requiresAuth: true }
+      },
     {
         path: '/chat',
         name: 'ChatMain',
@@ -81,6 +93,7 @@ const router = createRouter({
     }
   ]
 })
+
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token')
   const role = localStorage.getItem('role')
@@ -88,14 +101,12 @@ router.beforeEach((to, from, next) => {
 
   if (to.name === 'login' || to.name === 'register') {
     if (token && isValid) {
-      // 根据用户角色跳转
       if (role === 'ADMIN') {
         next({ name: 'admin' })
       } else {
         next({ name: 'ChatMain' })
       }
     } else {
-      // 清除无效的存储
       if (token && !isValid) {
         localStorage.removeItem('token')
         localStorage.removeItem('role')
@@ -124,7 +135,7 @@ router.beforeEach((to, from, next) => {
       localStorage.removeItem('username')
       next({ name: 'login' })
     }
-  
+
   } else {
     next()
   }

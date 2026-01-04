@@ -66,4 +66,18 @@ public class TagServiceImpl extends ServiceImpl<TagMapper, Tag> implements TagSe
             return CommonResp.fail("获取热门标签失败：" + e.getMessage());
         }
     }
+
+    @Override
+    public CommonResp<List<Tag>> getAllTags() {
+        try {
+            List<Tag> allTags = baseMapper.selectList(
+                    new LambdaQueryWrapper<Tag>()
+                            .eq(Tag::getIsDeleted, 0)
+                            .orderByDesc(Tag::getPostCount)
+            );
+            return CommonResp.success(allTags);
+        } catch (Exception e) {
+            return CommonResp.fail("获取所有标签失败：" + e.getMessage());
+        }
+    }
 }

@@ -9,4 +9,5 @@ public interface ConversationService extends IService<Conversation> {
     Conversation createConversation(Long userId, String conversationName);
     List<Conversation> getUserConversations(Long userId);
     boolean deleteConversation(Long userId, Long conversationId);
+    void changeConversationName(Long userId, Long conversationId, String newName);
 }

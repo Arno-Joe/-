@@ -41,6 +41,21 @@ public class MailServiceImpl implements MailService {
     }
 
     @Override
+    public void sendNotice(String toEmail, String newPassword){
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(toEmail);
+        message.setSubject("【掼蛋智能复盘平台】通知");
+        message.setText(String.format("您的密码已被重置为：%s，请及时登录并修改！", newPassword));
+
+        try {
+            javaMailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("邮件发送失败：" + e.getMessage());
+        }
+    }
+
+    @Override
     public boolean verifyCode(String email, String code) {
         String key = "verify_code_" + email;
         String redisCode = stringRedisTemplate.opsForValue().get(key);

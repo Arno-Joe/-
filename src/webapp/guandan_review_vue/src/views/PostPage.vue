@@ -391,7 +391,7 @@ export default {
           userId:"",
           sortField:"",
           sortOrder:"",
-          tagNames:[]
+          tagNames:[],
         }
         const response = await request.get("/api/forum/posts",{
           params: reqs

@@ -96,7 +96,7 @@ const handleLogin = async () => {
       ElMessage.success('登录成功，欢迎您，管理员！')
       router.push({ name: 'admin' })
     } else {
-      ElMessage.success('登录成功，欢迎您，普通用户！')
+      ElMessage.success('登录成功，欢迎您！')
       router.push({ name: 'ChatMain' })
     }
     emit('login-success')

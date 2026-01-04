@@ -14,6 +14,7 @@ public class RoomInfo {
     private RoomStatus status = RoomStatus.WAIT;
     private List<String> bottomCards = new ArrayList<>();
     private List<GameMessage> operationLogs = new ArrayList<>();
+    private int [] scores = {2,2};
 
     private Integer currentPlayerIndex = -1;
     private List<String> lastPlayedCards;
@@ -22,5 +23,21 @@ public class RoomInfo {
 
     public enum RoomStatus {
         WAIT, PLAYING, END
+    }
+
+    public int getNorthSouthScore() {
+        return scores[0];
+    }
+
+    public int getEastWestScore() {
+        return scores[1];
+    }
+
+    public void updateTeamScore(boolean isNorthSouth, int points) {
+        if (isNorthSouth) {
+            scores[0] += points;
+        } else {
+            scores[1] += points;
+        }
     }
 }
