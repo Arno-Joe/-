@@ -14,7 +14,8 @@ public interface PostMapper extends BaseMapper<Post> {
                                      @Param("postType") String postType,
                                      @Param("userId") Long userId,
                                      @Param("tagNames") List<String> tagNames,
-                                     @Param("tagCount") Integer tagCount);
+                                     @Param("tagCount") Integer tagCount,
+                                     @Param("fuzzyTagSearch") Boolean fuzzyTagSearch);
     PostListDTO selectPostDetail(@Param("postId") Long postId);
     int incrementViewCount(@Param("postId") Long postId);
     int countByUserId(@Param("userId") Long userId);

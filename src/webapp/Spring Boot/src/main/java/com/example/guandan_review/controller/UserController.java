@@ -1,6 +1,7 @@
 package com.example.guandan_review.controller;
 
 import com.example.guandan_review.dto.CommonResp;
+import com.example.guandan_review.dto.NewPasswordDTO;
 import com.example.guandan_review.dto.UpdateUserInfoDTO;
 import com.example.guandan_review.dto.UserInfoDTO;
 import com.example.guandan_review.entity.User;
@@ -43,6 +44,11 @@ public class UserController {
         userInfo.setEmail(updateUserInfo.getEmail());
         userInfo.setAvatar(updateUserInfo.getAvatar());
         return userService.updateUserInfo(userId, userInfo);
+    }
+
+    @PostMapping("/new-password")
+    public CommonResp<String> updatePassword(@RequestBody NewPasswordDTO newPassword) {
+        return userService.changePassword(newPassword);
     }
 
     @PostMapping("/send-code")
