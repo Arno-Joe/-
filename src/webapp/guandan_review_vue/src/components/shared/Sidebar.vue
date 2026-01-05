@@ -20,7 +20,7 @@
         <slot>
           <router-link to="/post-page" class="sidebar-sub-item">浏览论坛</router-link>
           <router-link to="/post-page" class="sidebar-sub-item">关注的人</router-link>
-          <router-link to="/post-page" class="sidebar-sub-item">我的发帖</router-link>
+          <router-link to="/my-posts" class="sidebar-sub-item">我的发帖</router-link>
         </slot>
       </div>
 
