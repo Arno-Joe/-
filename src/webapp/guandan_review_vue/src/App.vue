@@ -34,7 +34,7 @@ export default {
     const isCollapsed = ref(false)
     const collapseBtnRef = ref(null);
     const showNavigation = computed(() => {
-      return route.name === 'setup' || route.name === 'home' || route.name === 'player'
+      return route.name === 'home' || route.name === 'setup' || route.name === 'player'
     })
     const showHeader = computed(() => {
       return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin'
