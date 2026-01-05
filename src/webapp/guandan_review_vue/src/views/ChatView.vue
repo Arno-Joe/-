@@ -1,28 +1,5 @@
 <template>
   <el-container class="chat-container">
-    <!-- 顶部导航栏 -->
-    <el-header class="chat-header">
-      <div class="header-left">
-        <ChatDotRound style="font-size:24px;color:#409EFF;" />
-        <span class="header-title">掼蛋复盘大模型</span>
-      </div>
-      <div class="header-right">
-        <el-dropdown trigger="click" @command="handleUserCommand">
-          <div class="user-info">
-            <el-avatar :src="userAvatar" class="user-avatar"></el-avatar>
-            <span class="user-name">{{ userName }}</span>
-            <ArrowDown class="dropdown-icon" />
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="profile">个人信息</el-dropdown-item>
-              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </el-header>
-
     <el-container class="chat-body">
       <!-- 左侧对话列表 -->
       <el-aside width="260px" class="chat-aside">
@@ -205,7 +182,7 @@ const scrollToBottom = () => {
 const router = useRouter()
 
 // 响应式数据
-const userAvatar = ref('https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png')
+const userAvatar = ref('')
 const userName = ref('')
 const modelAvatar = ref('https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a5494058f5061ecbpng.png')
 const chatList = ref([])
@@ -238,7 +215,7 @@ const previewFile = async (inputSourceId) => {
       responseType: 'blob'
     });
 
-    const blob = new Blob([response], {
+    const blob = new Blob([response.data], {
       type: response.headers['content-type'] || 'text/plain'
     });
     const previewUrl = window.URL.createObjectURL(blob);
@@ -262,7 +239,7 @@ const downloadFile = async (inputSourceId, fileName) => {
       url: `/file/download/${inputSourceId}`,
       responseType: 'blob'
     })
-    const url = window.URL.createObjectURL(new Blob([response]))
+    const url = window.URL.createObjectURL(new Blob([response.data]))
     const link = document.createElement('a')
     link.href = url
     link.setAttribute('download', fileName)
@@ -513,6 +490,8 @@ const handleUserCommand = (command) => {
     ).then(() => {
       localStorage.removeItem('token')
       localStorage.removeItem('username')
+      localStorage.removeItem('userId')
+      localStorage.removeItem('avatar')
       router.push('/')
       ElMessage.success('退出登录成功')
     })
@@ -556,8 +535,8 @@ onMounted(async () => {
 
     if (token && username) {
       userName.value = username
+      userAvatar.value = localStorage.getItem('avatar')
     } else {
-      // 如果没有token，重定向到登录页
       router.push('/')
       return
     }
@@ -573,10 +552,13 @@ onMounted(async () => {
 /* 全局容器 */
 .chat-container {
   height: 100vh !important;
+
   background-color: #f5f7fa;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /*padding-left: 2rem; /* 为侧边栏预留空间 */
+  padding-top:  60px;
 }
 
 /* 顶部导航 */

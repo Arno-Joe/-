@@ -1,6 +1,7 @@
 package com.example.guandan_review.controller;
 
 import com.example.guandan_review.dto.CommonResp;
+import com.example.guandan_review.dto.NewPasswordDTO;
 import com.example.guandan_review.dto.UpdateUserInfoDTO;
 import com.example.guandan_review.dto.UserInfoDTO;
 import com.example.guandan_review.entity.User;
@@ -8,6 +9,7 @@ import com.example.guandan_review.service.MailService;
 import com.example.guandan_review.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -44,6 +46,11 @@ public class UserController {
         return userService.updateUserInfo(userId, userInfo);
     }
 
+    @PostMapping("/new-password")
+    public CommonResp<String> updatePassword(@RequestBody NewPasswordDTO newPassword) {
+        return userService.changePassword(newPassword);
+    }
+
     @PostMapping("/send-code")
     public CommonResp<String> sendVerifyCode(@RequestBody Map<String, String> request) {
         String email = request.get("email");
@@ -53,5 +60,11 @@ public class UserController {
         } catch (Exception e) {
             return CommonResp.fail("发送失败：" + e.getMessage());
         }
+    }
+
+    @PostMapping("/upload-avatar")
+    public CommonResp<String> uploadAvatar(@RequestParam("avatar") MultipartFile file,
+                                           @RequestParam Long userId) {
+        return userService.uploadAvatar(userId, file);
     }
 }

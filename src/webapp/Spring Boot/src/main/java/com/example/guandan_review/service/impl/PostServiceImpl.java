@@ -6,7 +6,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.guandan_review.dto.*;
 import com.example.guandan_review.dto.postDTO.*;
 import com.example.guandan_review.entity.*;
+import com.example.guandan_review.enums.OperationResult;
 import com.example.guandan_review.mapper.*;
+import com.example.guandan_review.service.OperationLogService;
 import com.example.guandan_review.service.PostService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +42,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
 
     @Autowired
     private CommentMapper commentMapper;
+
+    @Autowired
+    private OperationLogService operationLogService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -102,11 +107,15 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
                     postTag.setTagId(tag.getId());
                     postTag.setCreateTime(LocalDateTime.now());
                     postTagMapper.insert(postTag);
+                    updateTagPostCount(tag.getId());
                 }
             }
-
+            operationLogService.recordOperationLog(req.getUserId(), null,
+                    "POST", "创建帖子"+req.getTitle(),"未知", OperationResult.SUCCESS);
             return CommonResp.success(post);
         } catch (Exception e) {
+            operationLogService.recordOperationLog(req.getUserId(), null,
+                    "POST", "创建帖子"+req.getTitle(),"未知", OperationResult.FAIL);
             return CommonResp.fail("创建帖子失败：" + e.getMessage());
         }
     }
@@ -119,6 +128,8 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             if (existingPost == null) {
                 return CommonResp.fail("帖子不存在");
             }
+
+            List<Tag> oldTags = tagMapper.selectByPostId(existingPost.getId());
 
             existingPost.setTitle(req.getTitle());
             existingPost.setContent(req.getContent());
@@ -160,6 +171,15 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
                     postTag.setCreateTime(LocalDateTime.now());
                     postTagMapper.insert(postTag);
                 }
+                for (Tag tag : oldTags) {
+                    updateTagPostCount(tag.getId());
+                }
+                for (String tagName : req.getTags()) {
+                    Tag tag = tagMapper.selectByTagName(tagName);
+                    if (tag != null) {
+                        updateTagPostCount(tag.getId());
+                    }
+                }
             }
 
             return CommonResp.success(existingPost);
@@ -181,6 +201,8 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
                 return CommonResp.fail("没有权限删除此帖子");
             }
 
+            List<Tag> tags = tagMapper.selectByPostId(postId);
+
             post.setIsDeleted(1);
             postMapper.updateById(post);
 
@@ -195,8 +217,15 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
                 commentMapper.updateById(comment);
             }
 
+            for (Tag tag : tags) {
+                updateTagPostCount(tag.getId());
+            }
+            operationLogService.recordOperationLog(userId, null,
+                    "POST", "删除帖子"+post.getTitle(),"未知", OperationResult.SUCCESS);
             return CommonResp.success();
         } catch (Exception e) {
+            operationLogService.recordOperationLog(userId, null,
+                    "POST", "删除帖子"+postId,"未知", OperationResult.FAIL);
             return CommonResp.fail("删除帖子失败：" + e.getMessage());
         }
     }
@@ -236,21 +265,13 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
             List<PostListDTO> records = postMapper.selectPostList(
                     query.getKeyword(),
                     query.getPostType(),
-                    query.getUserId()
+                    query.getUserId(),
+                    query.getTagNames(),
+                    query.getTagNames() != null ? query.getTagNames().size() : 0,
+                    query.getFuzzyTagSearch()
             );
 
-            LambdaQueryWrapper<Post> countWrapper = new LambdaQueryWrapper<Post>()
-                    .eq(query.getUserId() != null, Post::getUserId, query.getUserId())
-                    .eq(query.getPostType() != null && !query.getPostType().isEmpty(),
-                            Post::getPostType, query.getPostType())
-                    .and(query.getKeyword() != null && !query.getKeyword().isEmpty(),
-                            wrapper -> wrapper.like(Post::getTitle, query.getKeyword())
-                                    .or()
-                                    .like(Post::getContent, query.getKeyword()))
-                    .eq(Post::getIsDeleted, 0);
-
-            long total = postMapper.selectCount(countWrapper);
-
+            long total = records.size();
             PageResultDTO<PostListDTO> pageResult = new PageResultDTO<>();
             int pages = (int) Math.ceil((double) total / query.getSize());
 
@@ -306,5 +327,16 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         } else {
             return "FILE";
         }
+    }
+
+    private void updateTagPostCount(Long tagId) {
+        LambdaQueryWrapper<PostTag> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PostTag::getTagId, tagId);
+        Long count = postTagMapper.selectCount(wrapper);
+
+        Tag tag = new Tag();
+        tag.setId(tagId);
+        tag.setPostCount(Math.toIntExact(count));
+        tagMapper.updateById(tag);
     }
 }

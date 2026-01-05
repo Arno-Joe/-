@@ -6,6 +6,8 @@ import com.example.guandan_review.service.GameRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/game/room")
 public class GameRoomController {
@@ -13,14 +15,14 @@ public class GameRoomController {
     private GameRoomService gameRoomService;
 
     @PostMapping("/create")
-    public CommonResp<String> createRoom(@RequestParam Long userId, @RequestParam String userName) {
-        String roomId = gameRoomService.createRoom(userId, userName);
+    public CommonResp<String> createRoom(@RequestParam Long userId, @RequestParam String userName,@RequestParam String avatar) {
+        String roomId = gameRoomService.createRoom(userId, userName,avatar);
         return CommonResp.success(roomId);
     }
 
     @PostMapping("/join")
-    public CommonResp<Boolean> joinRoom(@RequestParam String roomId, @RequestParam Long userId, @RequestParam String userName) {
-        boolean success = gameRoomService.joinRoom(roomId, userId, userName);
+    public CommonResp<Boolean> joinRoom(@RequestParam String roomId, @RequestParam Long userId, @RequestParam String userName, @RequestParam String avatar) {
+        boolean success = gameRoomService.joinRoom(roomId, userId, userName,avatar);
         if (success) {
             return CommonResp.success();
         } else {
@@ -58,5 +60,13 @@ public class GameRoomController {
     public CommonResp<Void> endGame(@RequestParam String roomId) {
         gameRoomService.endGame(roomId);
         return CommonResp.success();
+    }
+
+    @GetMapping("/list")
+    public CommonResp<List<RoomInfo>> getAllRooms(
+            @RequestParam(required = false) Boolean includeFull,
+            @RequestParam(required = false) Boolean includePlaying) {
+        List<RoomInfo> rooms = gameRoomService.getAllRooms(includeFull, includePlaying);
+        return CommonResp.success(rooms);
     }
 }

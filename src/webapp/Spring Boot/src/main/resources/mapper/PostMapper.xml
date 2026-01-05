@@ -44,17 +44,45 @@
         u.avatar
         FROM Post p
         LEFT JOIN User u ON p.user_id = u.id
+        LEFT JOIN PostTag pt ON p.id = pt.post_id
+        LEFT JOIN Tag t ON pt.tag_id = t.id
         WHERE p.is_deleted = 0
         <if test="keyword != null and keyword != ''">
             AND (p.title LIKE CONCAT('%', #{keyword}, '%')
-            OR p.content LIKE CONCAT('%', #{keyword}, '%'))
+            OR p.content LIKE CONCAT('%', #{keyword}, '%')
+            OR t.tag_name LIKE CONCAT('%', #{keyword}, '%'))
         </if>
+        <if test="tagNames != null and tagNames.size() > 0">
+            AND p.id IN (
+            SELECT pt.post_id
+            FROM PostTag pt
+            JOIN Tag t ON pt.tag_id = t.id
+            WHERE
+            <if test="fuzzyTagSearch != null and fuzzyTagSearch == true">
+                <foreach collection="tagNames" item="tagName" separator=" OR ">
+                    t.tag_name LIKE CONCAT('%', #{tagName}, '%')
+                </foreach>
+            </if>
+            <if test="fuzzyTagSearch == null or fuzzyTagSearch == false">
+                t.tag_name IN
+                <foreach collection="tagNames" item="tagName" open="(" separator="," close=")">
+                    #{tagName}
+                </foreach>
+            </if>
+            GROUP BY pt.post_id
+            <if test="fuzzyTagSearch == null or fuzzyTagSearch == false">
+                HAVING COUNT(DISTINCT t.id) = #{tagCount}
+            </if>
+            )
+        </if>
+
         <if test="postType != null and postType != ''">
             AND p.post_type = #{postType}
         </if>
         <if test="userId != null">
             AND p.user_id = #{userId}
         </if>
+        GROUP BY p.id
         ORDER BY p.is_top DESC, p.create_time DESC
     </select>
 
