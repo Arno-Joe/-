@@ -143,7 +143,7 @@ const handleCreateRoom = async () => {
         gameStore.user.userName,
         gameStore.user.avatar
       );
-      ElMessage.success(`房间创建成功！ID：${roomId}`);
+      ElMessage.success(`房间创建成功！ID：${roomId.data}`);
       router.push({
         path: '/onlineGame',
         query: { roomId }
