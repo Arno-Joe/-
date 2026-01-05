@@ -37,6 +37,24 @@ const router = createRouter({
           meta: { requiresAuth: true }
       },
       {
+          path: '/post-page',
+          name: 'postPage',
+          component: () => import('../views/PostPage.vue'),
+          meta: { requiresAuth: true }
+      },
+      {
+          path: '/post/:id',
+          name: 'PostDetail',
+          component: () => import('@/views/PostDetailPage.vue'),
+          meta: { requiresAuth: true }
+      },
+      {
+          path: '/my-posts',
+          name: 'MyPosts',
+          component: () => import('../views/MyPostsPage.vue'),
+          meta: { requiresAuth: true }
+      },
+      {
           path: '/search',
           name: 'SearchResult',
           component: () => import('@/views/SearchResultPage.vue'),

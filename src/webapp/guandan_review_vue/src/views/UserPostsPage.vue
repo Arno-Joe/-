@@ -26,7 +26,7 @@
           <div class="post-header">
             <div class="post-author">
               <img
-                  :src="post.avatar  || 'https://picsum.photos/200/200?random=' + post.id"
+                  :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
                   alt="作者头像"
                   class="author-avatar"
               >
@@ -35,18 +35,43 @@
                 <p class="publish-time">{{ formatTime(post.createTime) }}</p>
               </div>
             </div>
-
-
           </div>
 
           <!-- 帖子标题 -->
-          <h2 class="post-title">{{ post.title }}</h2>
+          <router-link :to="`/post/${post.id}`" class="post-title-link">
+            <h2 class="post-title">{{ post.title }}</h2>
+          </router-link>
 
           <!-- 帖子内容预览 -->
           <div class="post-content">
-            {{ post.content }}
+            {{ truncateContent(post.content) }}
           </div>
 
+          <!-- 帖子图片预览 -->
+          <div
+              class="post-images-preview"
+              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+          >
+            <div class="post-images-grid">
+              <div
+                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                  :key="index"
+                  class="post-image-item"
+                  @click="previewPostImage(post.id, index)"
+              >
+                <img
+                    :src="getPostImagePreview(attachment)"
+                    alt="帖子图片"
+                    class="post-image-thumbnail"
+                />
+                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 帖子标签 -->
           <div class="post-tags" v-if="postTags[post.id] && postTags[post.id].length > 0">
               <span
                   v-for="tag in postTags[post.id]"
@@ -60,8 +85,7 @@
           <!-- 帖子互动区 -->
           <div class="post-interaction">
             <button
-                :class="{ 'interact-btn-liked' :forumLiked[post.id] ,
-                          'interact-btn-unliked'  :!forumLiked[post.id]}"
+                :class="{ 'interact-btn-liked': forumLiked[post.id], 'interact-btn-unliked': !forumLiked[post.id] }"
                 @click="handlePostLike(post.id)"
             >
               <svg xmlns="http://www.w3.org/2000/svg" class="interact-icon" viewBox="0 0 20 20" fill="currentColor">
@@ -76,8 +100,9 @@
               <span class="interact-count">{{ post.commentCount }}</span>
             </div>
             <div class="interact-btn">
-              <svg xmlns="http://www.w3.org/2000/svg" class="interact-icon" viewBox="0 0 20 20" fill="currentColor" width="1.25rem" height="1.25rem">
-                <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="interact-icon">
+                <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                <path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd" />
               </svg>
               <span class="interact-count">{{ post.viewCount }}</span>
             </div>
@@ -85,31 +110,31 @@
         </div>
       </div>
 
-      <!-- 分页 -->
+      <!-- 分页控件 -->
       <div class="pagination-container" v-if="pages > 1">
         <div class="pagination">
           <button
               class="pagination-btn"
-              :disabled="currentPage === 1"
-              @click="goToPage(currentPage - 1)"
+              :disabled="current <= 1"
+              @click="handlePagePrevious"
           >
             上一页
           </button>
 
           <button
-              v-for="page in visiblePages"
+              v-for="page in PageList"
               :key="page"
               class="pagination-btn"
-              :class="{ 'active': page === currentPage }"
-              @click="goToPage(page)"
+              :class="{ 'active': page === current }"
+              @click="handlePageChange(page)"
           >
             {{ page }}
           </button>
 
           <button
               class="pagination-btn"
-              :disabled="currentPage === pages"
-              @click="goToPage(currentPage + 1)"
+              :disabled="current >= pages"
+              @click="handlePageNext"
           >
             下一页
           </button>
@@ -133,168 +158,483 @@
 </template>
 
 <script>
-import { ref, computed, watch, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import request from '../utils/request'
-
-
 
 export default {
   name: 'UserPostsPage',
 
+  data() {
+    return {
+      posts: [],
+      userInfo: {},
+      current: 1,
+      size: 5,
+      total: 0,
+      pages: 0,
+      loading: false,
+      postTags: {},
+      forumLiked: {},
+      forumPostsAttachments: {}
+    }
+  },
 
+  computed: {
+    // 计算分页列表
+    PageList() {
+      const Pages = [];
+      const current = this.current;
 
-  setup() {
-    const route = useRoute()
-    const router = useRouter()
+      if (this.pages >= 1) Pages.push(1);
+      if (current > 2) Pages.push(current - 1);
+      if (current > 1 && current < this.pages) Pages.push(current);
+      if (current < this.pages - 1) Pages.push(current + 1);
+      if (this.pages > 1) Pages.push(this.pages);
 
-    // 响应式数据
-    const posts = ref([])
-    const userInfo = ref({})
-    const currentPage = ref(1)
-    const pageSize = ref(10)
-    const total = ref(0)
-    const pages = ref(0)
-    const loading = ref(false)
-    const postTags = ref({})
-    const forumLiked = ref({})
+      return Pages;
+    }
+  },
 
-    // 计算属性
-    const visiblePages = computed(() => {
-      const pagesArray = []
-      const maxVisible = 5
+  // 在组件的 beforeUnmount 钩子中清理预览URL
+  beforeUnmount() {
+    this.cleanupAllPostImagePreviews();
+  },
 
-      let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
-      let end = Math.min(pages.value, start + maxVisible - 1)
+  mounted() {
+    if(!this.checkCurrentUser){
+      this.fetchUserPosts();
+    }else{
+      this.$router.push({ name: 'MyPosts' });
+    }
+  },
 
-      if (end - start + 1 < maxVisible) {
-        start = Math.max(1, end - maxVisible + 1)
-      }
-
-      for (let i = start; i <= end; i++) {
-        pagesArray.push(i)
-      }
-
-      return pagesArray
-    })
-
-    // 方法
-    const fetchUserInfo = async (userId) => {
-      try {
-        const MyParams = {
-          userId: userId
-        }
-        const response = await request.get('/user/info', { params: MyParams })
-        if (response.code === 200) {
-          userInfo.value = response.data
-        }
-      } catch (error) {
-        console.error('获取用户信息失败:', error)
-        userInfo.value = { username: '用户' }
+  watch: {
+    '$route.params.userId'(newUserId) {
+      if (newUserId) {
+        this.current = 1;
+        this.fetchUserPosts();
       }
     }
+  },
 
-    const fetchUserPosts = async () => {
-      const userId = route.params.userId
-      if (!userId) {
-        router.push('/post-page')
-        return
+  methods: {
+
+    // 检查是否为当前用户，如果是则重定向
+    checkCurrentUser() {
+      const routeUserId = this.$route.params.userId;
+      const currentUserId = localStorage.getItem('userId');
+
+      if (routeUserId && currentUserId && routeUserId === currentUserId) {
+        // 如果访问的是自己的用户页面，重定向到 MyPosts
+        return true;
+      }
+      return false;
+    },
+
+    getAvatar(avatar) {
+      if (!avatar) return '';
+      return import.meta.env.VITE_API_BASE_URL + avatar;
+    },
+
+    // 清理所有帖子的图片预览URL
+    cleanupAllPostImagePreviews() {
+      for (const postId in this.forumPostsAttachments) {
+        const attachments = this.forumPostsAttachments[postId];
+        if (attachments && attachments.length > 0) {
+          attachments.forEach(attachment => {
+            if (attachment.previewUrl) {
+              URL.revokeObjectURL(attachment.previewUrl);
+            }
+          });
+        }
+      }
+    },
+
+    // 格式化时间戳
+    formatTime(timestamp) {
+      if (!timestamp) return '未知时间';
+
+      try {
+        if (typeof timestamp === 'string' && !timestamp.includes('T')) {
+          return timestamp;
+        }
+
+        const date = new Date(timestamp);
+        if (isNaN(date.getTime())) {
+          return '无效时间';
+        }
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
+      } catch (error) {
+        console.error('格式化时间失败:', error, timestamp);
+        return '时间错误';
+      }
+    },
+
+    // 截断内容，添加省略号
+    truncateContent(content) {
+      if (!content) return '';
+      const maxLength = 150;
+      if (content.length <= maxLength) return content;
+      return content.substring(0, maxLength) + '...';
+    },
+
+    // 获取帖子图片预览
+    getPostImagePreview(attachment) {
+      if (!attachment) return '';
+
+      if (attachment instanceof Blob || attachment instanceof File) {
+        return URL.createObjectURL(attachment);
       }
 
-      loading.value = true
+      if (attachment.previewUrl) {
+        return attachment.previewUrl;
+      }
+
+      if (attachment.url) {
+        return attachment.url;
+      }
+
+      return '';
+    },
+
+    // 预览帖子图片
+    previewPostImage(postId, imageIndex) {
+      const attachments = this.forumPostsAttachments[postId];
+      if (!attachments || attachments.length === 0) return;
+
+      const displayIndex = Math.min(imageIndex, 2);
+      const attachment = attachments[displayIndex];
+      const imageUrl = this.getPostImagePreview(attachment);
+
+      if (!imageUrl) return;
+
+      const previewModal = document.createElement('div');
+      previewModal.className = 'image-preview-modal';
+      previewModal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        cursor: pointer;
+      `;
+
+      const img = document.createElement('img');
+      img.src = imageUrl;
+      img.style.cssText = `
+        max-width: 90%;
+        max-height: 90%;
+        object-fit: contain;
+        border-radius: 8px;
+        cursor: default;
+      `;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.innerHTML = '×';
+      closeBtn.style.cssText = `
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        font-size: 2rem;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      `;
+
+      const infoDiv = document.createElement('div');
+      infoDiv.style.cssText = `
+        position: absolute;
+        bottom: 20px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: white;
+        font-size: 14px;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+      `;
+
+      const prevBtn = document.createElement('button');
+      prevBtn.innerHTML = '‹';
+      prevBtn.style.cssText = `
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        font-size: 1.5rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: ${attachments.length > 1 ? 'flex' : 'none'};
+        align-items: center;
+        justify-content: center;
+      `;
+      prevBtn.onclick = (e) => {
+        e.stopPropagation();
+        const prevIndex = (displayIndex - 1 + attachments.length) % attachments.length;
+        img.src = this.getPostImagePreview(attachments[prevIndex]);
+      };
+
+      const nextBtn = document.createElement('button');
+      nextBtn.innerHTML = '›';
+      nextBtn.style.cssText = `
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        font-size: 1.5rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: ${attachments.length > 1 ? 'flex' : 'none'};
+        align-items: center;
+        justify-content: center;
+      `;
+      nextBtn.onclick = (e) => {
+        e.stopPropagation();
+        const nextIndex = (displayIndex + 1) % attachments.length;
+        img.src = this.getPostImagePreview(attachments[nextIndex]);
+      };
+
+      const countText = document.createElement('span');
+      countText.textContent = `图片 ${displayIndex + 1} / ${attachments.length}`;
+
+      const closeModal = () => {
+        document.body.removeChild(previewModal);
+      };
+
+      previewModal.onclick = (e) => {
+        if (e.target === previewModal) {
+          closeModal();
+        }
+      };
+
+      closeBtn.onclick = closeModal;
+
+      infoDiv.appendChild(prevBtn);
+      infoDiv.appendChild(countText);
+      infoDiv.appendChild(nextBtn);
+
+      previewModal.appendChild(img);
+      previewModal.appendChild(closeBtn);
+      previewModal.appendChild(infoDiv);
+      document.body.appendChild(previewModal);
+    },
+
+    // 获取用户信息
+    async fetchUserInfo(userId) {
       try {
-        // 同时获取用户信息和帖子
-        await fetchUserInfo(userId)
+        const params = { userId: userId };
+        const response = await request.get('/user/info', { params });
+        if (response.code === 200) {
+          this.userInfo = response.data;
+        }
+      } catch (error) {
+        console.error('获取用户信息失败:', error);
+        this.userInfo = { username: '用户' };
+      }
+    },
+
+    // 获取用户帖子
+    async fetchUserPosts() {
+      const userId = this.$route.params.userId;
+      if (!userId) {
+        this.$router.push('/post-page');
+        return;
+      }
+
+      this.loading = true;
+
+      try {
+        await this.fetchUserInfo(userId);
 
         const params = {
-          current: currentPage.value,
-          size: pageSize.value,
+          current: this.current,
+          size: this.size,
           userId: userId,
           keyword: '',
           postType: '',
           sortField: '',
           sortOrder: '',
           tagNames: []
-        }
+        };
 
-        const response = await request.get("/api/forum/posts", {
-          params: params
-        })
+        const response = await request.get("/api/forum/posts", { params });
 
         if (response.code === 200) {
-          posts.value = response.data.records || []
-          total.value = response.data.total || 0
-          currentPage.value = response.data.current || 1
-          pages.value = response.data.pages || 0
+          this.posts = response.data.records || [];
+          this.total = response.data.total || 0;
+          this.current = response.data.current || 1;
+          this.pages = response.data.pages || 0;
 
-          // 获取每个帖子的标签
-          for (const post of posts.value) {
-            postTags.value[post.id] = await getPostTags(post.id)
-            forumLiked[post.id] = await checkPostLike(post.id)
+          // 获取每个帖子的标签、点赞状态和附件
+          for (const post of this.posts) {
+            this.postTags[post.id] = await this.getPostTags(post.id);
+            this.forumLiked[post.id] = await this.checkPostLike(post.id);
+            this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id);
           }
-        } else {
-          // 如果接口返回错误，使用模拟数据
-          posts.value = getMockPosts(userId)
-          total.value = posts.value.length
-          pages.value = Math.ceil(total.value / pageSize.value)
         }
       } catch (error) {
-        console.error('获取用户帖子失败:', error)
-        // 使用模拟数据
-        posts.value = getMockPosts(userId)
-        total.value = posts.value.length
-        pages.value = Math.ceil(total.value / pageSize.value)
+        console.error('获取用户帖子失败:', error);
+        this.posts = this.getMockPosts(userId);
+        this.total = this.posts.length;
+        this.pages = Math.ceil(this.total / this.size);
       } finally {
-        loading.value = false
+        this.loading = false;
       }
-    }
+    },
 
-    const getPostTags = async (postId) => {
+    // 获取帖子标签
+    async getPostTags(postId) {
       try {
-        const response = await request.get(`/api/forum/tags/post/${postId}`)
+        const response = await request.get(`/api/forum/tags/post/${postId}`);
         if (response.code === 200) {
-          return response.data || []
+          return response.data || [];
         }
       } catch (error) {
-        console.error('获取帖子标签失败:', error)
+        console.error('获取帖子标签失败:', error);
       }
-      return []
-    }
+      return [];
+    },
 
+    // 检查帖子点赞状态
+    async checkPostLike(postId) {
+      try {
+        const params = {
+          targetId: postId,
+          targetType: "POST",
+        };
+        const response = await request.get('/api/forum/like/check', { params });
+        if (response.code === 200) {
+          return response.data;
+        }
+      } catch (error) {
+        console.error('获取帖子点赞信息失败:', error);
+      }
+      return false;
+    },
 
-    const handlePostLike = async (postId) =>{
-      const UID=localStorage.getItem('userId')
-      try{
+    // 获取帖子附件
+    async getPostAttachments(postId) {
+      try {
+        const response = await request.get(`/api/forum/attachments/post/${postId}`);
+        if (response.code === 200 && response.data !== null) {
+          const attachments = [];
+          for (const attachment of response.data) {
+            attachments.push(attachment.id);
+          }
+
+          const attachmentsFile = [];
+          for (const attachmentId of attachments) {
+            const getFile = await this.getPostAttachmentsById(attachmentId);
+            if (getFile) {
+              // 创建预览URL
+              const previewUrl = URL.createObjectURL(getFile);
+              attachmentsFile.push({
+                id: attachmentId,
+                file: getFile,
+                previewUrl: previewUrl,
+                name: `attachment_${attachmentId}`,
+                size: getFile.size
+              });
+            }
+          }
+
+          if (attachmentsFile.length > 0) {
+            return attachmentsFile;
+          }
+        }
+        console.log(postId + ':帖子无附件');
+        return null;
+      } catch (error) {
+        console.error('获取帖子附件失败:', error);
+        return null;
+      }
+    },
+
+    // 根据ID获取附件
+    async getPostAttachmentsById(attachmentId) {
+      try {
+        const response = await request({
+          method: 'GET',
+          url: `/api/forum/attachment/download/${attachmentId}`,
+          responseType: 'blob'
+        });
+        if (response.data !== null) {
+          return response.data;
+        }
+      } catch (error) {
+        console.error('获取附件失败:', error);
+      }
+      return null;
+    },
+
+    // 处理帖子点赞
+    async handlePostLike(postId) {
+      const UID = localStorage.getItem('userId');
+      try {
         const like = {
           targetId: postId,
           userId: UID,
           targetType: "POST",
-        }
-        const response = await request.post("/api/forum/like", like);
-        await fetchUserPosts()
-      }catch ( error){
-        console.error('点赞失败:', error)
-      }finally {
-        console.log('targetId:'+postId)
-        console.log('userId:'+UID)
+        };
+        await request.post("/api/forum/like", like);
+        await this.fetchUserPosts();
+      } catch (error) {
+        console.error('点赞失败:', error);
       }
-    }
-    const checkPostLike = async (postId) =>{
-      try{
-        const isLiked = {
-          targetId: postId,
-          targetType: "POST",
-        }
-        const response = await request.get('/api/forum/like/check',{params:isLiked});
-        if(response.code === 200){
-          return response.data;
-        }
-      }catch ( error){
-        console.error('获取帖子点赞信息失败:', error)
-      }
-    }
+    },
 
-    const getMockPosts = (userId) => {
+    // 分页处理
+    handlePageChange(page) {
+      if (page < 1 || page > this.pages) return;
+      this.current = page;
+      this.fetchUserPosts();
+    },
+
+    handlePagePrevious() {
+      if (this.current > 1) {
+        this.current = this.current - 1;
+        this.fetchUserPosts();
+      }
+    },
+
+    handlePageNext() {
+      if (this.current < this.pages) {
+        this.current = this.current + 1;
+        this.fetchUserPosts();
+      }
+    },
+
+    // 返回上一页
+    goBack() {
+      this.$router.back();
+    },
+
+    // 模拟数据（备用）
+    getMockPosts(userId) {
       return [
         {
           id: 1,
@@ -304,7 +644,8 @@ export default {
           createTime: '2024-01-01T10:00:00',
           likeCount: 10,
           commentCount: 5,
-          viewCount: 100
+          viewCount: 100,
+          postType: 'TEXT'
         },
         {
           id: 2,
@@ -314,85 +655,23 @@ export default {
           createTime: '2024-01-02T14:30:00',
           likeCount: 5,
           commentCount: 2,
-          viewCount: 50
+          viewCount: 50,
+          postType: 'TEXT'
         }
-      ]
-    }
-
-
-    const goToPage = (page) => {
-      if (page < 1 || page > pages.value || page === currentPage.value) return
-      currentPage.value = page
-      fetchUserPosts()
-    }
-
-    const goBack = () => {
-      router.back()
-    }
-
-    const formatTime = (time) => {
-      if (!time) return ''
-      try {
-        const date = new Date(time)
-        return date.toLocaleString('zh-CN', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit'
-        })
-      } catch (e) {
-        return time
-      }
-    }
-
-    // 监听路由参数变化
-    watch(
-        () => route.params.userId,
-        (newUserId) => {
-          if (newUserId) {
-            currentPage.value = 1
-            fetchUserPosts()
-          }
-        }
-    )
-
-    // 初始化
-    onMounted(() => {
-      fetchUserPosts()
-    })
-
-    return {
-      // 响应式数据
-      posts,
-      userInfo,
-      currentPage,
-      pageSize,
-      total,
-      pages,
-      loading,
-      postTags,
-      forumLiked,
-
-      // 计算属性
-      visiblePages,
-
-      // 方法
-      handlePostLike,
-      goToPage,
-      goBack,
-      formatTime
+      ];
     }
   }
 }
 </script>
 
 <style scoped>
+/* 保持原有的样式不变，这里不再重复 */
 /* 页面整体样式 - 保持动画效果 */
 .user-posts-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%); /* 改为蓝白色渐变 */
+  background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
   padding: 20px;
+  padding-top: 4rem;
 }
 
 .posts-container {
@@ -400,13 +679,13 @@ export default {
   margin: 0 auto;
   background: white;
   border-radius: 20px;
-  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.1); /* 改为蓝色阴影 */
+  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.1);
   overflow: hidden;
 }
 
-/* 页面头部 - 改为蓝白色 */
+/* 页面头部 */
 .page-header {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); /* 蓝色渐变 */
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: white;
   padding: 30px;
 }
@@ -423,7 +702,7 @@ export default {
   margin: 0;
   font-size: 28px;
   font-weight: 700;
-  background: linear-gradient(135deg, #fff 0%, #e0e7ff 100%); /* 蓝白色渐变文字 */
+  background: linear-gradient(135deg, #fff 0%, #e0e7ff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -435,7 +714,7 @@ export default {
   gap: 20px;
 }
 
-/* 返回按钮 - 改为蓝色主题 */
+/* 返回按钮 */
 .btn-back {
   padding: 10px 20px;
   background: rgba(255, 255, 255, 0.2);
@@ -458,12 +737,12 @@ export default {
   opacity: 0.9;
 }
 
-/* 帖子列表 - 保持卡片动画效果 */
+/* 帖子列表 */
 .posts-list {
   padding: 30px;
 }
 
-/* 帖子卡片 - 改为蓝色边框和悬停效果 */
+/* 帖子卡片 */
 .post-card {
   background: #f8fafc;
   border-radius: 15px;
@@ -475,7 +754,7 @@ export default {
   overflow: hidden;
 }
 
-/* 改为蓝色左边框 */
+/* 蓝色左边框 */
 .post-card::before {
   content: '';
   position: absolute;
@@ -483,14 +762,14 @@ export default {
   left: 0;
   width: 5px;
   height: 100%;
-  background: linear-gradient(to bottom, #2563eb, #1d4ed8); /* 蓝色渐变 */
+  background: linear-gradient(to bottom, #2563eb, #1d4ed8);
   border-radius: 5px 0 0 5px;
 }
 
-/* 保持悬停动画效果 */
+/* 悬停动画效果 */
 .post-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.15); /* 蓝色阴影 */
+  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.15);
   border-color: #93c5fd;
 }
 
@@ -504,7 +783,7 @@ export default {
   gap: 10px;
 }
 
-/* 作者信息 - 与PostPage.vue统一 */
+/* 作者信息 */
 .post-author {
   display: flex;
   align-items: center;
@@ -535,24 +814,17 @@ export default {
   margin: 0;
 }
 
-/* 帖子标签 - 与PostPage.vue统一 */
-.post-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 15px;
+.post-title-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
 }
 
-.post-category {
-  padding: 0.25rem 0.5rem;
-  background-color: #e0e7ff; /* 浅蓝色背景 */
-  font-size: 0.75rem;
-  color: #4f46e5; /* 蓝色文字 */
-  border-radius: 9999px;
-  font-weight: 500;
+.post-title-link:hover .post-title {
+  color: #2563eb;
 }
 
-/* 帖子标题 - 与PostPage.vue统一 */
+/* 帖子标题 */
 .post-title {
   font-size: 1.25rem;
   font-weight: 600;
@@ -566,7 +838,7 @@ export default {
   color: #2563eb;
 }
 
-/* 帖子内容 - 与PostPage.vue统一 */
+/* 帖子内容 */
 .post-content {
   color: #374151;
   margin: 0 0 1rem 0;
@@ -576,9 +848,74 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.5;
+  max-height: 4.5em;
 }
 
-/* 帖子互动区 - 与PostPage.vue统一 */
+/* 帖子图片预览区域 */
+.post-images-preview {
+  margin: 1rem 0;
+}
+
+.post-images-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.post-image-item {
+  position: relative;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  background-color: #f1f5f9;
+}
+
+.post-image-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.post-image-thumbnail:hover {
+  transform: scale(1.05);
+}
+
+.post-image-count {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+/* 帖子标签 */
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.post-category {
+  padding: 0.25rem 0.5rem;
+  background-color: #e0e7ff;
+  font-size: 0.75rem;
+  color: #4f46e5;
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+/* 帖子互动区 */
 .post-interaction {
   display: flex;
   align-items: center;
@@ -588,7 +925,9 @@ export default {
   border-top: 1px solid #e2e8f0;
 }
 
-.interact-btn {
+.interact-btn,
+.interact-btn-unliked,
+.interact-btn-liked {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -601,6 +940,15 @@ export default {
   border-radius: 4px;
 }
 
+.interact-btn-unliked:hover {
+  color: #2563eb;
+  background-color: #f3f4f6;
+}
+
+.interact-btn-liked {
+  color: #2563eb;
+}
+
 .interact-btn:hover {
   color: #2563eb;
   background-color: #f3f4f6;
@@ -611,30 +959,11 @@ export default {
   height: 1.25rem;
 }
 
-.interact-btn-unliked {
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-.interact-btn-unliked:hover {
-  color: #2563eb; /* 对应hover:text-blue-600 */
-}
-.interact-btn-liked {
-  color: #2563eb;
-  display: flex;
-  align-items: center; /* 对应items-center */
-  gap: 0.25rem; /* 对应gap-1 */
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
 .interact-count {
   font-size: 0.875rem;
 }
 
-/* 分页控件 - 改为蓝色主题 */
+/* 分页控件 */
 .pagination-container {
   padding: 0 30px 30px;
 }
@@ -665,9 +994,13 @@ export default {
 }
 
 .pagination-btn.active {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); /* 蓝色渐变 */
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: white;
   border-color: transparent;
+}
+
+.pagination-btn.active:hover {
+  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
 }
 
 .pagination-btn:disabled {
@@ -709,7 +1042,7 @@ export default {
   width: 40px;
   height: 40px;
   border: 3px solid #e2e8f0;
-  border-top-color: #2563eb; /* 蓝色 */
+  border-top-color: #2563eb;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 0 auto 20px;
@@ -766,6 +1099,7 @@ export default {
 
   .post-content {
     -webkit-line-clamp: 2;
+    max-height: 3em;
   }
 
   .post-interaction {
