@@ -184,7 +184,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus';
-import { Loading, Empty } from '@element-plus/icons-vue';
+import { Loading } from '@element-plus/icons-vue';
 // 状态管理
 import { useGameStore } from '@/stores/game';
 // API封装
