@@ -181,6 +181,11 @@ public class PostController {
         return tagService.getHotTags(limit);
     }
 
+    @GetMapping("/tags")
+    public CommonResp<List<Tag>> getAllTags() {
+        return tagService.getAllTags();
+    }
+
     /**
      * 上传帖子附件
      */
@@ -244,9 +249,6 @@ public class PostController {
         }
     }
 
-    /**
-     * 预览帖子附件
-     */
     @GetMapping("/attachment/preview/{attachmentId}")
     public ResponseEntity<Resource> previewPostAttachment(@PathVariable Long attachmentId) {
         try {

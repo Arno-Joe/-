@@ -10,6 +10,7 @@ public class Player {
     private Long userId;
     private String userName;
     private boolean isReady;
+    private String avatar;
     private List<String> handCards = new ArrayList<>();
     private int playCount;
 }

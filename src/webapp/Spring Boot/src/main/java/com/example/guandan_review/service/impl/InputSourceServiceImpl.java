@@ -7,12 +7,15 @@ import com.example.guandan_review.dto.*;
 import com.example.guandan_review.entity.Conversation;
 import com.example.guandan_review.entity.InputSource;
 import com.example.guandan_review.entity.Message;
+import com.example.guandan_review.enums.OperationResult;
 import com.example.guandan_review.enums.SenderType;
 import com.example.guandan_review.enums.SourceType;
 import com.example.guandan_review.mapper.ConversationMapper;
 import com.example.guandan_review.mapper.InputSourceMapper;
 import com.example.guandan_review.mapper.MessageMapper;
 import com.example.guandan_review.service.InputSourceService;
+import com.example.guandan_review.service.OperationLogService;
+import com.example.guandan_review.util.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +48,8 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
     private MessageMapper messageMapper;
     @Autowired
     private ConversationMapper conversationMapper;
+    @Autowired
+    private OperationLogService operationLogService;
 
     @Value("${file.allowed-types}")
     private String[] allowedTypes;
@@ -132,6 +137,8 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
             msgReq.setContent(parsedText);
             String modelReply = callModelApiByRestTemplate(msgReq);
             if (modelReply == null || modelReply.isEmpty()) {
+                operationLogService.recordOperationLog(UserContext.getUserId(),
+                        msgReq.getConversationId(), "FILE_MESSAGE_SEND", "用户发送文件消息，但模型调用失败", "未知", OperationResult.FAIL);
                 return CommonResp.fail("模型调用失败");
             }
             Message modelMsg=createModelMessage(userSeq, msgReq, modelReply);
@@ -142,6 +149,9 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
             resp.setContent(modelMsg.getContent());
             resp.setSequence(modelMsg.getSequence());
             resp.setSendTime(modelMsg.getSendTime());
+            Long id = UserContext.getUserId();
+            operationLogService.recordOperationLog(id,
+                    msgReq.getConversationId(), "FILE_MESSAGE_SEND", "用户发送文件消息", "未知", OperationResult.SUCCESS);
             return CommonResp.success(resp);
         } catch (IOException e) {
             return CommonResp.fail("文件上传失败：" + e.getMessage());

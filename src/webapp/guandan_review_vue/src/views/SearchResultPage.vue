@@ -110,16 +110,44 @@
             </div>
           </div>
 
-          <!-- 帖子标题 - 高亮关键词 -->
-          <h2 class="post-title">
-            <span v-if="keyword" v-html="highlightText(post.title, keyword)"></span>
-            <span v-else>{{ post.title }}</span>
-          </h2>
+
+          <router-link :to="`/post/${post.id}`" class="post-title-link">
+            <!-- 帖子标题 - 高亮关键词 -->
+            <h2 class="post-title">
+              <span v-if="keyword" v-html="highlightText(post.title, keyword)"></span>
+              <span v-else>{{ post.title }}</span>
+            </h2>
+          </router-link>
+
 
           <!-- 帖子内容预览 - 高亮关键词 -->
           <div class="post-content">
             <span v-if="keyword" v-html="highlightText(getContentPreview(post.content), keyword)"></span>
             <span v-else>{{ getContentPreview(post.content) }}</span>
+          </div>
+
+
+          <div
+              class="post-images-preview"
+              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+          >
+            <div class="post-images-grid">
+              <div
+                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                  :key="index"
+                  class="post-image-item"
+                  @click="previewPostImage(post.id, index)"
+              >
+                <img
+                    :src="getPostImagePreview(attachment)"
+                    alt="帖子图片"
+                    class="post-image-thumbnail"
+                />
+                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 帖子标签 -->
@@ -152,8 +180,9 @@
               <span class="interact-count">{{ post.commentCount }}</span>
             </div>
             <div class="interact-btn">
-              <svg xmlns="http://www.w3.org/2000/svg" class="interact-icon" viewBox="0 0 20 20" fill="currentColor" width="1.25rem" height="1.25rem">
-                <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="interact-icon">
+                <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                <path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd" />
               </svg>
               <span class="interact-count">{{ post.viewCount }}</span>
             </div>
@@ -225,6 +254,7 @@ export default {
       forumPosts: [],
       forumPostsTags: {},
       forumLiked: {},
+      forumPostsAttachments:{},
       current: 1,
       size: 10,
       total: 0,
@@ -247,6 +277,11 @@ export default {
       ],
       token: localStorage.getItem('token')
     }
+  },
+
+  beforeUnmount() {
+    // 清理所有帖子的图片预览URL，避免内存泄漏
+    this.cleanupAllPostImagePreviews();
   },
 
   mounted() {
@@ -322,6 +357,7 @@ export default {
           for (const post of this.forumPosts) {
             this.forumPostsTags[post.id] = await this.getPostTags(post.id)
             this.forumLiked[post.id] = await this.checkPostLike(post.id)
+            this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id)
           }
         }
       } catch (error) {
@@ -330,6 +366,79 @@ export default {
         this.total = 0
       } finally {
         this.loading = false
+      }
+    },
+
+    async getPostAttachments(postId){
+      try{
+        const response = await request.get(`/api/forum/attachments/post/${postId}`);
+        if(response.code === 200 && response.data !== null){
+
+          const attachments = [];
+          for(const attachment of response.data){
+            attachments.push(attachment.id)
+            //attachments.push(import.meta.env.VITE_API_BASE_URL+attachment.fileUrl)
+          }
+
+          const attachmentsFile = [];
+
+          for(const attachmentId of attachments){
+
+            const getFile = await this.getPostAttachmentsById(attachmentId)
+            attachmentsFile.push(getFile)
+
+          }
+
+
+          if(attachments.length > 0){
+            return attachmentsFile;
+          }else{
+            console.log(postId+':附件获取失败')
+            return null;
+          }
+
+
+        }else{
+          console.log(postId+':帖子无附件')
+          return null;
+        }
+
+      }catch ( error){
+        console.error('获取帖子附件失败:', error)
+        return null;
+      }
+    },
+
+    async getPostAttachmentsById(attachmentId){
+      try{
+        console.log("开始获取附件")
+        //`/api/forum/attachment/download/${attachmentId}`
+        const response = await request({
+          method: 'GET',
+          url: `/api/forum/attachment/download/${attachmentId}`,
+          responseType: 'blob'
+        })
+        console.log("获取到响应")
+        if(response.data!== null ){
+          return response.data;//直接返回的是文件
+        }else{
+          return null;
+        }
+      }catch ( error){
+        console.error('获取附件失败:', error)
+      }
+    },
+
+    cleanupAllPostImagePreviews() {
+      for (const postId in this.forumPostsAttachments) {
+        const attachments = this.forumPostsAttachments[postId];
+        if (attachments && attachments.length > 0) {
+          attachments.forEach(attachment => {
+            if (attachment.previewUrl) {
+              URL.revokeObjectURL(attachment.previewUrl);
+            }
+          });
+        }
       }
     },
 
@@ -345,6 +454,8 @@ export default {
         return []
       }
     },
+
+
 
     // 检查点赞状态
     async checkPostLike(postId) {
@@ -443,6 +554,174 @@ export default {
     getContentPreview(content) {
       if (!content) return ''
       return content.length > 150 ? content.substring(0, 150) + '...' : content
+    },
+
+    getPostImagePreview(attachment) {
+      if (!attachment) return '';
+
+      // 如果是Blob对象，创建预览URL
+      if (attachment instanceof Blob || attachment instanceof File) {
+        return URL.createObjectURL(attachment);
+      }
+
+      // 如果已经有预览URL，直接返回
+      if (attachment.previewUrl) {
+        return attachment.previewUrl;
+      }
+
+      // 如果有后端返回的URL，返回后端URL
+      if (attachment.url) {
+        return attachment.url;
+      }
+
+      return '';
+    },
+
+    previewPostImage(postId, imageIndex) {
+      const attachments = this.forumPostsAttachments[postId];
+      if (!attachments || attachments.length === 0) return;
+
+      // 限制只显示前3张图片
+      const displayIndex = Math.min(imageIndex, 2);
+      const attachment = attachments[displayIndex];
+      const imageUrl = this.getPostImagePreview(attachment);
+
+      if (!imageUrl) return;
+
+      // 创建全屏预览模态框
+      const previewModal = document.createElement('div');
+      previewModal.className = 'image-preview-modal';
+      previewModal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    cursor: pointer;
+  `;
+
+      const img = document.createElement('img');
+      img.src = imageUrl;
+      img.style.cssText = `
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+    border-radius: 8px;
+    cursor: default;
+  `;
+
+      // 关闭按钮
+      const closeBtn = document.createElement('button');
+      closeBtn.innerHTML = '×';
+      closeBtn.style.cssText = `
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    font-size: 2rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  `;
+
+      // 图片信息和导航
+      const infoDiv = document.createElement('div');
+      infoDiv.style.cssText = `
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+  `;
+
+      // 上一张按钮
+      const prevBtn = document.createElement('button');
+      prevBtn.innerHTML = '‹';
+      prevBtn.style.cssText = `
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: ${attachments.length > 1 ? 'flex' : 'none'};
+    align-items: center;
+    justify-content: center;
+  `;
+      prevBtn.onclick = (e) => {
+        e.stopPropagation();
+        const prevIndex = (displayIndex - 1 + attachments.length) % attachments.length;
+        img.src = this.getPostImagePreview(attachments[prevIndex]);
+      };
+
+      // 下一张按钮
+      const nextBtn = document.createElement('button');
+      nextBtn.innerHTML = '›';
+      nextBtn.style.cssText = `
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: ${attachments.length > 1 ? 'flex' : 'none'};
+    align-items: center;
+    justify-content: center;
+  `;
+      nextBtn.onclick = (e) => {
+        e.stopPropagation();
+        const nextIndex = (displayIndex + 1) % attachments.length;
+        img.src = this.getPostImagePreview(attachments[nextIndex]);
+      };
+
+      // 图片计数
+      const countText = document.createElement('span');
+      countText.textContent = `图片 ${displayIndex + 1} / ${attachments.length}`;
+
+      // 点击背景关闭
+      const closeModal = () => {
+        document.body.removeChild(previewModal);
+      };
+
+      previewModal.onclick = (e) => {
+        if (e.target === previewModal) {
+          closeModal();
+        }
+      };
+
+      closeBtn.onclick = closeModal;
+
+      infoDiv.appendChild(prevBtn);
+      infoDiv.appendChild(countText);
+      infoDiv.appendChild(nextBtn);
+
+      previewModal.appendChild(img);
+      previewModal.appendChild(closeBtn);
+      previewModal.appendChild(infoDiv);
+      document.body.appendChild(previewModal);
     },
 
     // 高亮显示关键词
@@ -791,6 +1070,16 @@ export default {
   margin: 0;
 }
 
+.post-title-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.post-title-link:hover .post-title {
+  color: #2563eb;
+}
+
 /* 帖子标题 */
 .post-title {
   font-size: 1.25rem;
@@ -832,6 +1121,61 @@ export default {
   color: #4f46e5;
   border-radius: 9999px;
   font-weight: 500;
+}
+
+/* 帖子图片预览区域 */
+.post-images-preview {
+  margin: 1rem 0;
+}
+
+.post-images-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.post-image-item {
+  position: relative;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  background-color: #f1f5f9;
+}
+
+.post-image-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.post-image-thumbnail:hover {
+  transform: scale(1.05);
+}
+
+.post-image-count {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .post-images-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.375rem;
+  }
 }
 
 /* 帖子互动区 */

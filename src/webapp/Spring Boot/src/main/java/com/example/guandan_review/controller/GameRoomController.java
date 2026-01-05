@@ -15,14 +15,14 @@ public class GameRoomController {
     private GameRoomService gameRoomService;
 
     @PostMapping("/create")
-    public CommonResp<String> createRoom(@RequestParam Long userId, @RequestParam String userName) {
-        String roomId = gameRoomService.createRoom(userId, userName);
+    public CommonResp<String> createRoom(@RequestParam Long userId, @RequestParam String userName,@RequestParam String avatar) {
+        String roomId = gameRoomService.createRoom(userId, userName,avatar);
         return CommonResp.success(roomId);
     }
 
     @PostMapping("/join")
-    public CommonResp<Boolean> joinRoom(@RequestParam String roomId, @RequestParam Long userId, @RequestParam String userName) {
-        boolean success = gameRoomService.joinRoom(roomId, userId, userName);
+    public CommonResp<Boolean> joinRoom(@RequestParam String roomId, @RequestParam Long userId, @RequestParam String userName, @RequestParam String avatar) {
+        boolean success = gameRoomService.joinRoom(roomId, userId, userName,avatar);
         if (success) {
             return CommonResp.success();
         } else {

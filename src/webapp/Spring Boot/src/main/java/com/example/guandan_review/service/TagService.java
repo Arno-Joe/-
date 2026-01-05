@@ -23,4 +23,6 @@ public interface TagService extends IService<Tag> {
      * 获取热门标签
      */
     CommonResp<List<Tag>> getHotTags(int limit);
+
+    CommonResp<List<Tag>> getAllTags();
 }
