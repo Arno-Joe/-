@@ -81,38 +81,19 @@
               </div>
               <div class="stats-item">
                 <span class="stats-value">{{ userStats.social.likeCount }}</span>
-                <span class="stats-name">获赞量</span>
+                <span class="stats-name">帖子获赞</span>
               </div>
-              <div class="stats-item">
-                <span class="stats-value">{{ userStats.social.friendCount }}</span>
-                <span class="stats-name">好友数</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <div class="info-card stats-card">
-        <h2 class="card-title">游戏数据</h2>
-        <div class="stats-content">
-          <div class="stats-group game-stats">
-            <div class="stats-item-list">
               <div class="stats-item">
-                <span class="stats-value">{{ userStats.game.gameCount }}</span>
-                <span class="stats-name">对局次数</span>
+                <span class="stats-value">{{ userStats.social.commentCount }}</span>
+                <span class="stats-name">评论数</span>
               </div>
+
               <div class="stats-item">
-                <span class="stats-value">{{ userStats.game.winRate }}</span>
-                <span class="stats-name">胜率</span>
+                <span class="stats-value">{{ userStats.social.commentLikeCount }}</span>
+                <span class="stats-name">评论获赞</span>
               </div>
-              <div class="stats-item">
-                <span class="stats-value">{{ userStats.game.winCount }}</span>
-                <span class="stats-name">获胜次数</span>
-              </div>
-              <div class="stats-item">
-                <span class="stats-value">{{ userStats.game.maxStreak }}</span>
-                <span class="stats-name">最长连胜</span>
-              </div>
+
             </div>
           </div>
         </div>
@@ -286,127 +267,6 @@
     </Transition>
 
     <Transition name="scale">
-      <div class="modal-overlay" v-if="showFollowModal" @click="closeFollowModal">
-        <div class="modal-content" @click.stop>
-          <div class="modal-header">
-            <h3 class="modal-title">我的关注</h3>
-            <div class="header-actions">
-              <button
-                  class="icon-btn"
-                  @click="showFollowSearch = !showFollowSearch"
-                  title="搜索关注的人"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
-                  <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
-                </svg>
-              </button>
-              <button class="modal-close-btn" @click="closeFollowModal">×</button>
-            </div>
-          </div>
-
-          <div class="modal-body">
-            <div class="search-bar-box" v-if="showFollowSearch">
-              <input
-                  type="text"
-                  v-model="followSearchKeyword"
-                  class="form-input search-input"
-                  placeholder="搜索昵称..."
-                  autofocus
-              >
-            </div>
-
-            <div class="follow-list">
-              <div v-if="filteredFollowList.length === 0" class="empty-tip">
-                没有找到匹配的用户
-              </div>
-
-              <div
-                  class="follow-item"
-                  v-for="follow in filteredFollowList"
-                  :key="follow.id"
-              >
-                <div class="follow-avatar">
-                  <img :src="follow.avatar" :alt="follow.nickname" class="user-avatar-sm">
-                </div>
-                <div class="follow-info">
-                  <div class="follow-username">{{ follow.nickname }}</div>
-                </div>
-                <button
-                    class="unfollow-btn"
-                    @click="confirmUnfollow(follow)"
-                >
-                  取消关注
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-
-    <Transition name="scale">
-      <div class="modal-overlay" v-if="showCollectionModal" @click="closeCollectionModal">
-        <div class="modal-content" @click.stop>
-          <div class="modal-header">
-            <h3 class="modal-title">我的收藏</h3>
-            <div class="header-actions">
-              <button
-                  class="icon-btn"
-                  @click="showCollectionSearch = !showCollectionSearch"
-                  title="搜索收藏"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
-                  <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
-                </svg>
-              </button>
-              <button class="modal-close-btn" @click="closeCollectionModal">×</button>
-            </div>
-          </div>
-
-          <div class="modal-body">
-            <div class="search-bar-box" v-if="showCollectionSearch">
-              <input
-                  type="text"
-                  v-model="collectionSearchKeyword"
-                  class="form-input search-input"
-                  placeholder="搜索标题、作者或标签..."
-                  autofocus
-              >
-            </div>
-
-            <div class="collection-list">
-              <div v-if="filteredCollectionList.length === 0" class="empty-tip">
-                没有找到相关收藏
-              </div>
-
-              <div
-                  class="collection-item"
-                  v-for="collection in filteredCollectionList"
-                  :key="collection.id"
-                  @click="confirmNavigateToCollection(collection)"
-              >
-                <div class="collection-user-info">
-                  <img :src="collection.avatar" :alt="collection.username" class="user-avatar-xs">
-                  <div class="collection-post-info">
-                    <div class="collection-username">{{ collection.username }}</div>
-                    <div class="collection-title">{{ collection.title }}</div>
-                    <div class="collection-tags">
-                      <span
-                          class="collection-tag"
-                          v-for="tag in collection.tags"
-                          :key="tag"
-                      >{{ tag }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-
-    <Transition name="scale">
       <div class="modal-overlay" v-if="showSwitchAccountModal" @click="closeSwitchAccountModal">
         <div class="modal-content" @click.stop style="max-width: 24rem;">
           <div class="modal-header">
@@ -428,6 +288,44 @@
                   @click="handleLogout"
               >
                 确认退出
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <Transition name="scale">
+      <div class="modal-overlay" v-if="messageModal.visible" @click="closeMessageModal">
+        <div class="modal-content" @click.stop style="max-width: 24rem;">
+          <div class="modal-header">
+            <h3 class="modal-title" :style="{ color: messageModal.type === 'error' ? '#dc2626' : '#1f2937' }">
+              {{ messageModal.title }}
+            </h3>
+            <button class="modal-close-btn" @click="closeMessageModal">×</button>
+          </div>
+          <div class="modal-body">
+            <div style="padding: 1rem 0; text-align: center; color: #4b5563; font-size: 1rem;">
+              {{ messageModal.content }}
+            </div>
+
+            <div class="form-actions" style="justify-content: center; margin-top: 1.5rem;">
+              <button
+                  v-if="messageModal.type === 'confirm'"
+                  type="button"
+                  class="btn-cancel"
+                  @click="closeMessageModal"
+              >
+                取消
+              </button>
+
+              <button
+                  type="button"
+                  class="btn-save"
+                  :style="{ backgroundColor: messageModal.type === 'error' ? '#dc2626' : '#2563eb', borderColor: messageModal.type === 'error' ? '#dc2626' : '#2563eb' }"
+                  @click="handleMessageConfirm"
+              >
+                {{ messageModal.confirmText || '确定' }}
               </button>
             </div>
           </div>
@@ -462,17 +360,19 @@ export default {
       // 社交&游戏统计数据
       userStats: {
         social: {
-          postCount: 28, // 发帖量
-          likeCount: 568, // 获赞量
-          friendCount: 126, // 好友数
-          // fansCount 已移除
-        },
-        game: {
-          gameCount: 156, // 掼蛋对局次数
-          winRate: "62.8%", // 胜率
-          winCount: 98, // 获胜次数
-          maxStreak: "8连胜" // 最长连胜
+          postCount: "获取中", // 发帖量
+          likeCount: "获取中", // 获赞量
+          commentCount: "获取中",
+          commentLikeCount: "获取中"
         }
+      },
+      messageModal: {
+        visible: false,
+        type: 'info', // 可选值: 'info', 'success', 'error', 'confirm'
+        title: '提示',
+        content: '',
+        confirmText: '确定',
+        onConfirm: null // 确认后的回调函数
       },
       // 编辑信息弹窗相关
       showEditModal: false,
@@ -487,23 +387,12 @@ export default {
       },
       // 性别选项
       genderOptions: [
-        { label: '男', value: '男' },
-        { label: '女', value: '女' },
-        { label: '保密', value: '保密' }
+        {label: '男', value: '男'},
+        {label: '女', value: '女'},
+        {label: '保密', value: '保密'}
       ],
       // 个人管理功能列表 - 仅保留收藏、关注、账号
       manageItems: [
-        {
-          id: 1,
-          name: "我的收藏",
-          iconPath: "M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"
-        },
-        // ID 2(历史), 3(黑名单), 4(粉丝) 已移除
-        {
-          id: 5,
-          name: "我的关注",
-          iconPath:"m9.653 16.915-.005-.003-.019-.01a20.759 20.759 0 0 1-1.162-.682 22.045 22.045 0 0 1-2.582-1.9C4.045 12.733 2 10.352 2 7.5a4.5 4.5 0 0 1 8-2.828A4.5 4.5 0 0 1 18 7.5c0 2.852-2.044 5.233-3.885 6.82a22.049 22.049 0 0 1-3.744 2.582l-.019.01-.005.003h-.002a.739.739 0 0 1-.69.001l-.002-.001Z"
-        },
         {
           id: 6,
           name: "账号管理",
@@ -526,75 +415,6 @@ export default {
         newPassword: '',
         confirmPassword: ''
       },
-
-      //我的关注
-      showFollowModal: false,
-      showFollowSearch: false, // 控制搜索栏显示/隐藏
-      followSearchKeyword: '', // 搜索关键词
-      followList: [
-        {
-          id: 1,
-          nickname: "篮球飞人",
-          avatar: "https://picsum.photos/100/100?random=1"
-        },
-        {
-          id: 2,
-          nickname: "AI科技",
-          avatar: "https://picsum.photos/100/100?random=2"
-        },
-        {
-          id: 3,
-          nickname: "旅行者",
-          avatar: "https://picsum.photos/100/100?random=3"
-        },
-        {
-          id: 4,
-          nickname: "美食家",
-          avatar: "https://picsum.photos/100/100?random=4"
-        }
-      ],
-
-      // 我的收藏
-      showCollectionModal: false,
-      showCollectionSearch: false,
-      collectionSearchKeyword: '',
-      collectionList: [
-        {
-          id: 1,
-          username: "篮球飞人",
-          avatar: "https://picsum.photos/50/50?random=1",
-          title: "分享我的篮球技巧",
-          tags: ["篮球", "运动", "技巧"]
-        },
-        {
-          id: 2,
-          username: "AI科技",
-          avatar: "https://picsum.photos/50/50?random=2",
-          title: "最新人工智能发展趋势",
-          tags: ["科技", "AI", "趋势"]
-        },
-        {
-          id: 3,
-          username: "旅行者",
-          avatar: "https://picsum.photos/50/50?random=3",
-          title: "最美的风景在路上",
-          tags: ["旅行", "摄影", "风景"]
-        },
-        {
-          id: 4,
-          username: "美食家",
-          avatar: "https://picsum.photos/50/50?random=4",
-          title: "家常菜的创新做法",
-          tags: ["美食", "烹饪", "家常菜"]
-        },
-        {
-          id: 5,
-          username: "摄影大师",
-          avatar: "https://picsum.photos/50/50?random=5",
-          title: "夜景拍摄技巧全解析",
-          tags: ["摄影", "技巧", "夜景"]
-        }
-      ],
 
       // 切换账号确认
       showSwitchAccountModal: false
@@ -631,35 +451,6 @@ export default {
       return Math.round((filled / fields.length) * 100);
     },
 
-    filteredFollowList() {
-      if (!this.followSearchKeyword.trim()) {
-        return this.followList;
-      }
-
-      const keyword = this.followSearchKeyword.toLowerCase();
-      return this.followList.filter(user =>
-          user.nickname.toLowerCase().includes(keyword)
-      );
-    },
-
-    filteredCollectionList() {
-      const keyword = this.collectionSearchKeyword.trim().toLowerCase();
-
-      if (!keyword) {
-        return this.collectionList;
-      }
-
-      return this.collectionList.filter(item => {
-        const matchUser = item.username.toLowerCase().includes(keyword);
-
-        const matchTitle = item.title.toLowerCase().includes(keyword);
-
-        const matchTags = item.tags.some(tag => tag.toLowerCase().includes(keyword));
-
-        return matchUser || matchTitle || matchTags;
-      });
-    }
-
   },
 
   created() {
@@ -693,8 +484,13 @@ export default {
 
         this.userInfo.id = finalUid;
 
+        this.fetchPostCount(finalUid);
+        this.fetchLikeCount(finalUid);
+        this.fetchCommentLikeCount(finalUid);
+        this.fetchCommentCount(finalUid);
+
         const res = await request.get('/user/info', {
-          params: { userId: finalUid }
+          params: {userId: finalUid}
         });
 
         let serverData = null;
@@ -703,7 +499,7 @@ export default {
         } else if (res.data && res.data.code !== undefined) {
           serverData = res.data;
         } else {
-          serverData = { code: 200, data: res.data || res };
+          serverData = {code: 200, data: res.data || res};
         }
 
         if (serverData.code === 200 || serverData.code === 0) {
@@ -751,12 +547,12 @@ export default {
             !this.editForm.email.trim() ||
             !this.editForm.birthday ||
             !this.editForm.signature.trim()) {
-          alert('所有字段均不能为空，请检查输入');
+          this.showMsg('所有字段均不能为空，请检查输入', 'error');
           return;
         }
 
         if (!emailRegex.test(this.editForm.email)) {
-          alert('请输入正确的邮箱格式');
+          this.showMsg('请输入正确的邮箱格式', 'error');
           return;
         }
 
@@ -768,7 +564,7 @@ export default {
         };
 
         const res = await request.put('/user/info', updateBody, {
-          params: { userId: this.userInfo.id }
+          params: {userId: this.userInfo.id}
         });
 
         let serverCode, serverMsg;
@@ -799,20 +595,56 @@ export default {
 
           localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
 
-          alert('修改成功！');
+          this.showMsg('修改成功！', 'success');
           this.showEditModal = false;
 
         } else {
-          alert('保存失败：' + (serverMsg || '服务器未返回具体原因'));
+          this.showMsg('保存失败：' + (serverMsg || '服务器未返回具体原因'), 'error');
         }
       } catch (error) {
         console.error('保存接口请求失败:', error);
         if (error.response && error.response.status === 400) {
-          alert('请求参数错误(400)，请检查是否已登录');
+          this.showMsg('请求参数错误(400)，请检查是否已登录', 'error');
         } else {
-          alert('服务器连接异常，请稍后再试');
+          this.showMsg('服务器连接异常，请稍后再试', 'error');
         }
       }
+    },
+
+    showMsg(content, type = 'info') {
+      this.messageModal.type = type;
+      this.messageModal.content = content;
+      this.messageModal.onConfirm = null; // 普通提示不需要回调
+      this.messageModal.confirmText = '确定';
+
+      if (type === 'error') this.messageModal.title = '错误提示';
+      else if (type === 'success') this.messageModal.title = '成功';
+      else this.messageModal.title = '提示';
+
+      this.messageModal.visible = true;
+    },
+
+    showConfirmDialog(content, onConfirm) {
+      this.messageModal.type = 'confirm';
+      this.messageModal.content = content;
+      this.messageModal.title = '确认操作';
+      this.messageModal.confirmText = '确认';
+      this.messageModal.onConfirm = onConfirm; // 存储回调函数
+      this.messageModal.visible = true;
+    },
+
+    handleMessageConfirm() {
+      if (this.messageModal.onConfirm) {
+        this.messageModal.onConfirm();
+      }
+      this.closeMessageModal();
+    },
+
+    closeMessageModal() {
+      this.messageModal.visible = false;
+      setTimeout(() => {
+        this.messageModal.onConfirm = null;
+      }, 300);
     },
 
     handleImageError(e) {
@@ -830,8 +662,8 @@ export default {
       const file = e.target.files[0];
       if (!file) return;
 
-      if (file.size > 10 * 1024 * 1024) {
-        alert('头像图片大小请勿超过 10MB');
+      if (file.size > 2 * 1024 * 1024) {
+        this.showMsg('头像图片大小请勿超过 2MB', 'error');
         e.target.value = '';
         return;
       }
@@ -841,7 +673,7 @@ export default {
 
       try {
         const res = await request.post('/user/upload-avatar', formData, {
-          params: { userId: this.userInfo.id },
+          params: {userId: this.userInfo.id},
           headers: {
             'Content-Type': 'multipart/form-data'
           }
@@ -864,19 +696,20 @@ export default {
 
         if (serverCode === 200 || serverCode === 0) {
           const newAvatarUrl = serverData;
-          localStorage.setItem('avatar', newAvatarUrl);
+
           this.userInfo.avatar = newAvatarUrl;
+
           const localData = JSON.parse(localStorage.getItem('user_local_custom_data') || '{}');
           localData.avatar = newAvatarUrl;
           localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
 
-          alert('头像更换成功！');
+          this.showMsg('头像更换成功！', 'success');
         } else {
-          alert('上传失败：' + (serverMsg || '服务器未返回错误详情'));
+          this.showMsg('上传失败：' + (serverMsg || '服务器未返回错误详情'), 'error');
         }
       } catch (error) {
         console.error('上传头像异常:', error);
-        alert('网络异常或上传失败，请稍后再试');
+        this.showMsg('网络异常或上传失败，请稍后再试', 'error');
       } finally {
         e.target.value = '';
       }
@@ -892,6 +725,145 @@ export default {
         oldPassword: '',
         newPassword: '',
         confirmPassword: ''
+      }
+    },
+
+    // 获取获赞数接口
+    async fetchLikeCount(userId) {
+      console.log('正在获取点赞数，UserID:', userId);
+      if (!userId || userId === 'undefined') return;
+
+      try {
+        const res = await request.get(`/api/forum/post/like-count/${userId}`);
+
+        let serverCode, serverData;
+
+        if (res.code !== undefined) {
+          serverCode = res.code;
+          serverData = res.data;
+        } else if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverData = res.data.data;
+        } else {
+          serverCode = 200;
+          serverData = res.data || res;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          this.userStats.social.likeCount = serverData || 0;
+        } else {
+          console.warn('获取获赞数失败:', res.msg || '未知错误');
+        }
+      } catch (e) {
+        console.error('获取获赞数接口网络异常:', e);
+        this.userStats.social.likeCount = 0;
+      }
+    },
+
+    // 获取发帖量接口
+    async fetchPostCount(userId) {
+      if (!userId || userId === 'undefined') return;
+
+      try {
+        const res = await request.get(`/api/forum/post/count/${userId}`);
+
+        let serverCode, serverData;
+
+        if (res.code !== undefined) {
+          serverCode = res.code;
+          serverData = res.data;
+        } else if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverData = res.data.data;
+        } else {
+          serverCode = 200;
+          serverData = res.data || res;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          this.userStats.social.postCount = serverData || 0;
+        } else {
+          console.warn('获取发帖量失败:', res.msg);
+        }
+      } catch (e) {
+        console.error('获取发帖量接口网络异常:', e);
+        this.userStats.social.postCount = 0;
+      }
+    },
+
+    // 获取评论获赞数接口
+    async fetchCommentLikeCount(userId) {
+      if (!userId || userId === 'undefined') return;
+
+      const token = localStorage.getItem('token');
+
+      try {
+        const res = await request.get(`/api/forum/comment/like-count/${userId}`, {
+          headers: {
+            'token': token
+          }
+        });
+
+        let serverCode, serverData;
+
+        if (res.code !== undefined) {
+          serverCode = res.code;
+          serverData = res.data;
+        } else if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverData = res.data.data;
+        } else {
+          serverCode = 200;
+          serverData = res.data || res;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          this.userStats.social.commentLikeCount = serverData || 0;
+        } else {
+          console.warn('获取评论获赞数后端报错:', res.msg);
+          this.userStats.social.commentLikeCount = 0;
+        }
+      } catch (e) {
+        console.error('获取评论获赞数接口网络异常:', e);
+        this.userStats.social.commentLikeCount = 0;
+      }
+    },
+
+    // 获取评论数接口
+    async fetchCommentCount(userId) {
+      if (!userId || userId === 'undefined') return;
+
+      const token = localStorage.getItem('token');
+
+      try {
+        const res = await request.get(`/api/forum/comment/count/${userId}`, {
+          headers: {
+            'token': token
+          }
+        });
+
+        let serverCode, serverData;
+
+        if (res.code !== undefined) {
+          serverCode = res.code;
+          serverData = res.data;
+        } else if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverData = res.data.data;
+        } else {
+          serverCode = 200;
+          serverData = res.data || res;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          this.userStats.social.commentCount = serverData || 0;
+        } else {
+          console.warn('获取评论数失败:', res.msg);
+          this.userStats.social.commentCount = 0;
+        }
+      } catch (e) {
+        console.error('获取评论数接口网络异常:', e);
+        this.userStats.social.commentCount = 0;
       }
     },
 
@@ -919,7 +891,7 @@ export default {
 
     async handleSendVerifyCode() {
       if (!this.userInfo.email || this.userInfo.email === '暂未绑定') {
-        alert('请先绑定邮箱！');
+        this.showMsg('请先绑定邮箱！', 'error');
         return;
       }
 
@@ -933,14 +905,14 @@ export default {
         if (res.data && res.data.code !== undefined) code = res.data.code;
 
         if (code === 200 || code === 0) {
-          alert('验证码已发送，请查收邮件');
+          this.showMsg('验证码已发送，请查收邮件', 'success');
           this.startCountdown();
         } else {
-          alert(res.msg || '发送失败');
+          this.showMsg(res.msg || '发送失败', 'error');
         }
       } catch (error) {
         console.error(error);
-        alert('网络错误，发送失败');
+        this.showMsg('网络错误，发送失败', 'error');
       } finally {
         this.isLoading = false;
       }
@@ -961,15 +933,15 @@ export default {
     // 确认更改密码
     confirmChangePassword: async function () {
       if (!this.verificationCode || this.verificationCode.length !== 6) {
-        alert('请输入6位验证码');
+        this.showMsg('请输入6位验证码', 'error');
         return;
       }
       if (!this.passwordForm.oldPassword || !this.passwordForm.newPassword) {
-        alert('请填写完整的密码信息');
+        this.showMsg('请填写完整的密码信息', 'error');
         return;
       }
       if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
-        alert('两次输入的新密码不一致');
+        this.showMsg('两次输入的新密码不一致', 'error');
         return;
       }
 
@@ -993,15 +965,15 @@ export default {
         }
 
         if (serverCode === 200 || serverCode === 0) {
-          alert('密码修改成功！请重新登录');
+          this.showMsg('密码修改成功！请重新登录', 'success');
           this.closeChangePasswordModal();
           this.handleLogout();
         } else {
-          alert(serverMsg || '修改失败，请检查旧密码或验证码是否正确');
+          this.showMsg(serverMsg || '修改失败，请检查旧密码或验证码是否正确', 'error');
         }
       } catch (error) {
         console.error('修改密码请求异常:', error);
-        alert('网络错误或服务器异常，请稍后再试');
+        this.showMsg('网络错误或服务器异常，请稍后再试', 'error');
       }
     },
 
@@ -1022,56 +994,16 @@ export default {
 
       this.showSwitchAccountModal = false;
 
-      this.$router.push({ name: 'login' });
-    },
-
-    //我的关注
-    openFollowModal() {
-      this.showFollowModal = true;
-    },
-
-    closeFollowModal() {
-      this.showFollowModal = false;
-      this.showFollowSearch = false;
-      this.followSearchKeyword = '';
-    },
-
-    confirmUnfollow(user) {
-      if (confirm(`确定要取消关注 ${user.nickname} 吗？`)) {
-        alert(`已取消关注 ${user.nickname} （静态数据模拟，列表仍存在该人）`);
-      }
-    },
-
-    // 打开我的收藏模态框
-    openCollectionModal() {
-      this.showCollectionModal = true;
-    },
-
-    // 关闭我的收藏模态框
-    closeCollectionModal() {
-      this.showCollectionModal = false;
-      this.showCollectionSearch = false;
-      this.collectionSearchKeyword = '';
-    },
-
-    // 确认跳转到收藏的帖子
-    confirmNavigateToCollection(collection) {
-      if (confirm(`确定要跳转到收藏：${collection.title} 吗？`)) {
-        alert(`正在跳转到收藏：${collection.title}（功能暂未实现）`);
-      }
+      this.$router.push({name: 'login'});
     },
 
     //处理触发：仅保留了账号、关注、收藏
     handleManageItemClick(itemId) {
       if (itemId === 6) { // 账号管理
         this.openAccountModal();
-      } else if (itemId === 5) { // 我的关注
-        this.openFollowModal();
-      } else if (itemId === 1) { // 我的收藏
-        this.openCollectionModal();
       }
     }
-  }
+  },
 }
 </script>
 

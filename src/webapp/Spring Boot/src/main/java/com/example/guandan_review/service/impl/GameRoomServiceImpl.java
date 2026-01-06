@@ -1,16 +1,18 @@
 package com.example.guandan_review.service.impl;
 
 import com.alibaba.fastjson.JSON;
+import com.example.guandan_review.dto.GamePushMessage;
 import com.example.guandan_review.entity.Player;
 import com.example.guandan_review.entity.RoomInfo;
 import com.example.guandan_review.service.GameRoomService;
-import com.example.guandan_review.util.CardUtils;
 import com.example.guandan_review.util.RedisLockUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Service
 public class GameRoomServiceImpl implements GameRoomService {
@@ -18,6 +20,8 @@ public class GameRoomServiceImpl implements GameRoomService {
     private StringRedisTemplate stringRedisTemplate;
     @Autowired
     private RedisLockUtils redisLockUtils;
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
 
     private static final String ROOM_PREFIX = "game:room:";
     private static final long ROOM_EXPIRE_HOURS = 4;
@@ -61,12 +65,12 @@ public class GameRoomServiceImpl implements GameRoomService {
             if (room.getStatus() != RoomInfo.RoomStatus.WAIT) {
                 return false;
             }
-            if (room.getPlayers().size() >= 4) {
-                return false;
-            }
             boolean isJoined = room.getPlayers().stream().anyMatch(p -> p.getUserId().equals(userId));
             if (isJoined) {
                 return true;
+            }
+            if (room.getPlayers().size() >= 4) {
+                return false;
             }
 
             Player player = new Player();
@@ -121,7 +125,6 @@ public class GameRoomServiceImpl implements GameRoomService {
         if (!redisLockUtils.lock(roomId, 5)) {
             throw new RuntimeException("操作太频繁，请稍后重试");
         }
-
         try {
             String roomStr = stringRedisTemplate.opsForValue().get(roomKey);
             if (roomStr == null) {
@@ -146,21 +149,60 @@ public class GameRoomServiceImpl implements GameRoomService {
             for (int i = 0; i < 4; i++) {
                 playerCards[i] = new ArrayList<>();
             }
-            for (int j = 0; j < 27; j++) {
-                for (int i = 0; i < 4; i++) {
-                    playerCards[i].add(deck.get(j * 4 + i));
+            int cardIndex = 0;
+            for (int i = 0; i < 27; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (cardIndex < deck.size()) {
+                        playerCards[j].add(deck.get(cardIndex++));
+                    }
                 }
             }
-            for (int i = 0; i < 4; i++) {
-                room.getPlayers().get(i).setHandCards(playerCards[i]);
+
+            List<Player> players = room.getPlayers();
+            for (int i = 0; i < players.size(); i++) {
+                Player player = players.get(i);
+                Long userId = player.getUserId();
+
+                GamePushMessage handCardMsg = new GamePushMessage();
+                handCardMsg.setType("HAND_CARDS");
+                handCardMsg.setRoomId(roomId);
+                handCardMsg.setData(playerCards[i]);
+
+                // 推送至玩家专属通道（/user/queue/handCards/{userId}）
+                messagingTemplate.convertAndSendToUser(
+                        userId.toString(),
+                        "/queue/handCards",
+                        handCardMsg
+                );
             }
 
+            GamePushMessage startMsg = getGamePushMessage(roomId, players);
+            messagingTemplate.convertAndSend("/topic/room/" + roomId, startMsg);
             room.setStatus(RoomInfo.RoomStatus.PLAYING);
             stringRedisTemplate.opsForValue().set(roomKey, JSON.toJSONString(room), ROOM_EXPIRE_HOURS, TimeUnit.HOURS);
             return room;
         } finally {
             redisLockUtils.unlock(roomId);
         }
+    }
+
+    private static GamePushMessage getGamePushMessage(String roomId, List<Player> players) {
+        GamePushMessage startMsg = new GamePushMessage();
+        startMsg.setType("GAME_START");
+        startMsg.setRoomId(roomId);
+        startMsg.setData(new HashMap<String, Object>() {{
+            put("status", "PLAYING");
+            put("players", players.stream().map(p -> {
+                Map<String, Object> playerInfo = new HashMap<>();
+                playerInfo.put("userId", p.getUserId());
+                playerInfo.put("userName", p.getUserName());
+                playerInfo.put("avatar", p.getAvatar());
+                playerInfo.put("ready", p.isReady());
+                return playerInfo;
+            }).collect(Collectors.toList()));
+            put("startTime", new Date());
+        }});
+        return startMsg;
     }
 
     @Override
@@ -226,11 +268,9 @@ public class GameRoomServiceImpl implements GameRoomService {
                 boolean isFull = room.getPlayers().size() >= 4;
                 boolean isPlaying = room.getStatus() != RoomInfo.RoomStatus.WAIT;
 
-                // 如果不包含满人房间，且当前房间是满人的，则跳过
                 if (!includeFull && isFull) {
                     continue;
                 }
-                // 如果不包含正在对局的房间，且当前房间正在对局，则跳过
                 if (!includePlaying && isPlaying) {
                     continue;
                 }

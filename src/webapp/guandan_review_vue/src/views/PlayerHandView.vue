@@ -311,7 +311,6 @@ export default {
       '8': 6, '9': 7, '10': 8, 'J': 9, 'Q': 10, 'K': 11, 'A': 12
     };
 
-    // 创建一个新的计算属性用于排序后的手牌
     const sortedHand = computed(() => {
       return [...hand.value].sort((a, b) => {
         // 首先按花色排序
@@ -333,7 +332,6 @@ export default {
     // 选中的牌
     const selectedCard = ref(null)
 
-    // ===== 气泡交互相关（独立模块，不影响原有逻辑）=====
     const popover = ref({
       visible: false,
       type: '', // dealCards/autoDealCards/clearHand
@@ -348,7 +346,6 @@ export default {
     })
     let toastTimer = null
 
-    // 显示提示气泡（自动消失）
     const showToast = (content, pos) => {
       if (toastTimer) clearTimeout(toastTimer)
       toast.value = {
@@ -361,12 +358,10 @@ export default {
       }, 2500)
     }
 
-    // 点击空白处关闭气泡
     const closePopover = () => {
       popover.value.visible = false
     }
 
-    // 打开气泡确认框
     const openPopover = (type, e) => {
       e.stopPropagation()
       const rect = e.target.getBoundingClientRect()
@@ -404,11 +399,10 @@ export default {
       // 执行对应原有逻辑
       if (type === 'dealCards') dealCards()
       if (type === 'autoDealCards') autoDealCards()
-      if (type === 'clearHand') clearHand(true)
+      if (type === 'clearHand') clearHand()
       closePopover()
     }
 
-    // ===== 原有逻辑完全保留（仅替换内部的confirm/alert）=====
     const playerTitle = computed(() => {
       return players[currentPlayer.value]?.title || '手牌管理'
     })
@@ -435,13 +429,11 @@ export default {
     })
 
     function startGame(e) {
-      // 检查是否所有玩家都有27张牌
       const allPlayersHave27Cards = Object.values(gameState.value).every(
           playerHand => playerHand.length === 27
       );
 
       if (!allPlayersHave27Cards) {
-        // 替换alert为气泡提示
         const rect = e.target.getBoundingClientRect()
         showToast('需要每个玩家都选择27张牌才能开始游戏！', {
           top: rect.top + window.scrollY,
@@ -450,32 +442,38 @@ export default {
         return;
       }
 
-      // 保存当前游戏状态后再跳转
       saveGameState();
       router.push('/game');
     }
 
     function loadGameState() {
-      const savedState = localStorage.getItem('cardGameState')
-      if (savedState) {
-        gameState.value = JSON.parse(savedState)
-      } else {
-        // 如果没有保存的状态，初始化空状态
-        gameState.value = {
-          me: [],
-          next: [],
-          opposite: [],
-          previous: []
+      try {
+        const savedState = localStorage.getItem('cardGameState')
+        if (savedState) {
+          const parsed = JSON.parse(savedState);
+          const keys = ['me', 'next', 'opposite', 'previous'];
+          const isValid = keys.every(k => Array.isArray(parsed[k]));
+
+          if (isValid) {
+            gameState.value = parsed;
+            return;
+          }
         }
+      } catch (e) {
+        console.error("加载存档失败:", e);
       }
+
+      gameState.value = {
+        me: [],
+        next: [],
+        opposite: [],
+        previous: []
+      };
     }
 
     function autoDealCards() {
-      // 移除原有confirm，改为气泡触发后直接执行
-      // 创建完整的牌组（每张牌2副）
       const fullDeck = [];
 
-      // 添加普通牌（每种花色13张牌，每张2副）
       for (const suit of ['spades', 'hearts', 'clubs', 'diamonds']) {
         for (const rank of ranks) {
           const cardId = `${suit}-${rank}`;
@@ -494,7 +492,6 @@ export default {
         }
       }
 
-      // 添加王牌（每张2副）
       fullDeck.push({
         id: 'joker-joker-red',  // 改为 suit-rank 格式
         suit: 'joker-red',
@@ -520,13 +517,11 @@ export default {
         displayText: '小王'
       });
 
-      // 洗牌算法（Fisher-Yates shuffle）
       for (let i = fullDeck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [fullDeck[i], fullDeck[j]] = [fullDeck[j], fullDeck[i]];
       }
 
-      // 初始化所有玩家手牌为空
       const newGameState = {
         me: [],
         next: [],
@@ -534,11 +529,9 @@ export default {
         previous: []
       };
 
-      // 为每个玩家分配27张牌
       const players = ['me', 'next', 'opposite', 'previous'];
       let cardIndex = 0;
 
-      // 给每个玩家分配27张牌
       for (const player of players) {
         for (let i = 0; i < 27; i++) {
           if (cardIndex < fullDeck.length) {
@@ -547,7 +540,6 @@ export default {
           }
         }
 
-        // 对每个玩家的手牌进行排序（使用与 sortedHand 相同的排序规则）
         newGameState[player].sort((a, b) => {
           // 首先按花色排序
           const suitComparison = suitOrder[a.suit] - suitOrder[b.suit];
@@ -555,21 +547,17 @@ export default {
             return suitComparison;
           }
 
-          // 如果是王牌，大王排在小王前面
           if (a.suit.startsWith('joker') && b.suit.startsWith('joker')) {
             return a.suit === 'joker-red' ? -1 : 1;
           }
 
-          // 同花色内按rank排序
           return rankOrder[a.rank] - rankOrder[b.rank];
         });
       }
 
-      // 更新游戏状态
       gameState.value = newGameState;
       saveGameState();
 
-      // 强制触发视图更新
       nextTick();
     }
 
@@ -637,9 +625,13 @@ export default {
     function isCardDisabled(suit, rank) {
       const cardId = `${suit}-${rank}`;
       let totalCardCount = 0;
-      Object.values(gameState.value).forEach(playerHand => {
-        totalCardCount += playerHand.filter(card => card.id === cardId).length;
+
+      Object.values(gameState.value || {}).forEach(playerHand => {
+        if (Array.isArray(playerHand)) {
+          totalCardCount += playerHand.filter(card => card.id === cardId).length;
+        }
       });
+
       return totalCardCount >= 2;
     }
 

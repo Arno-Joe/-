@@ -29,5 +29,8 @@ public interface CommentMapper extends BaseMapper<Comment> {
     int countByPostId(@Param("postId") Long postId);
 
     @Select("SELECT COUNT(*) FROM Comment WHERE user_id = #{userId} AND is_deleted = 0")
-    int countByUserId(@Param("userId") Long userId);
+    Integer countByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COALESCE(SUM(like_count), 0) FROM Comment WHERE user_id = #{userId} AND is_deleted = 0")
+    Integer likeCountByUserId(@Param("parentId") Long userId);
 }

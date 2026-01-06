@@ -60,13 +60,13 @@
       </div>
 
       <!-- 自己（座位4） -->
-      <div class="seat seat-bottom">
+      <div class="seat seat-bottom" v-if="getPlayerBySeat(4)">
         <div class="player-avatar">
-          <img :src="gameStore.user.avatar || defaultAvatar" alt="头像">
+          <img :src="getPlayerBySeat(4).avatar || defaultAvatar" alt="头像">
         </div>
-        <div class="player-name">{{ gameStore.user.userName }}</div>
-        <div class="player-status" :class="myReadyState ? 'ready' : 'unready'">
-          {{ myReadyState ? '已准备' : '未准备' }}
+        <div class="player-name">{{ getPlayerBySeat(4).userName }}</div>
+        <div class="player-status" :class="getPlayerBySeat(4).isReady ? 'ready' : 'unready'">
+          {{ getPlayerBySeat(4).isReady ? '已准备' : '未准备' }}
         </div>
 
         <!-- 准备/取消准备按钮（游戏未开始时显示） -->
@@ -74,7 +74,7 @@
           <el-button
             type="primary"
             @click="sendReady(true)"
-            v-if="!myReadyState"
+            v-if="!getPlayerBySeat(4).isReady"
           >
             准备
           </el-button>
@@ -212,7 +212,7 @@ const isMyTurn = computed(() => {
 
 // 是否是房间创建者
 const isCreator = computed(() => {
-  return gameStore.currentRoom?.creatorId === gameStore.user.userId;
+  return localStorage.getItem('userId') === gameStore.user.userId;
 });
 
 // 所有玩家是否已准备
@@ -229,8 +229,61 @@ const lastOutPlayerId = computed(() => {
 });
 
 // 根据座位号获取玩家信息
-const getPlayerBySeat = (seatNo) => {
-  return gameStore.gameState.roomPlayers.find(player => player.seatNo === seatNo) || null;
+const getPlayerBySeat = (displaySeatNo) => {
+  const roomPlayers = gameStore.gameState.roomPlayers || [];
+  const player = roomPlayers.find(player => player?.displaySeatNo === displaySeatNo);
+  return player || null;
+};
+
+// 座位映射
+const getDisplayPlayers = (players, myUserIdStr) => {
+  const myUserId = Number(myUserIdStr);
+  if (!players || !Array.isArray(players)) return [];
+  const validPlayers = Array.from(
+    new Map(
+      players
+        .filter(p => p?.userId !== undefined)
+        .map(p => [p.userId, p])
+    ).values()
+  );
+
+  const myIndex = validPlayers.findIndex(p => p.userId === myUserId);
+  const finalMyIndex = myIndex === -1 ? validPlayers.length : myIndex;
+
+  const seatMap = {
+    1: null, // 上（对家）
+    2: null, // 左（上家）
+    3: null, // 右（下家）
+    4: null  // 下（自己）
+  };
+
+  if (myIndex !== -1) {
+    seatMap[4] = {
+      ...validPlayers[myIndex],
+      displaySeatNo: 4,
+      isReady: !!validPlayers[myIndex].ready
+    };
+  }
+  validPlayers.forEach((player, index) => {
+    if (player.userId === myUserId) return;
+    const offset = (index - finalMyIndex + 4) % 4;
+    let targetSeatNo = null;
+    switch (offset) {
+      case 1: targetSeatNo = 3; break;
+      case 2: targetSeatNo = 1; break;
+      case 3: targetSeatNo = 2; break;
+      default: targetSeatNo = 1;
+    }
+    seatMap[targetSeatNo] = {
+      ...player,
+      displaySeatNo: targetSeatNo,
+      isReady: !!player.ready
+    };
+  });
+
+  const result = Object.values(seatMap).filter(p => p !== null);
+  console.log("掼蛋逆时针座位分配结果：", result);
+  return result;
 };
 
 // 根据用户ID获取玩家名称
@@ -243,7 +296,7 @@ const getPlayerName = (userId) => {
 onMounted(async () => {
   if (!roomId) {
     ElMessage.warning('房间ID不能为空，即将返回大厅');
-    setTimeout(() => router.push('/hall'), 2000);
+    setTimeout(() => router.push('/gameHall'), 2000);
     return;
   }
 
@@ -257,10 +310,12 @@ onMounted(async () => {
   try {
     await fetchGameState();
     initStomp(handleGameMessage);
-    subscribeRoom(roomId);
+    setTimeout(() => {
+       subscribeRoom(roomId);
+    }, 500);
   } catch (error) {
     ElMessage.error('初始化失败：' + (error.msg || '网络异常'));
-    router.push('/hall');
+    router.push('/gameHall');
   } finally {
     loadingInstance.value?.close();
   }
@@ -279,36 +334,45 @@ onUnmounted(() => {
 // 拉取后端牌局状态
 const fetchGameState = async () => {
   try {
-    const roomInfo = await getRoomInfo(roomId);
+    const response = await getRoomInfo(roomId);
+    const safeRoomInfo = response.data || {};
+    const playerList = safeRoomInfo.players || [];
+    const displayPlayers = getDisplayPlayers(playerList, gameStore.user.userId);
+
     gameStore.setCurrentRoom({
-      roomId: roomInfo.roomId,
-      creatorId: roomInfo.ownerId,
-      status: roomInfo.status
+      roomId: safeRoomInfo.roomId || '',
+      creatorId: safeRoomInfo.ownerId || 0,
+      status: safeRoomInfo.status || 'WAIT'
     });
 
-    const myPlayer = roomInfo.players.find(
-      p => p.userId === gameStore.user.userId
-    );
-    const myHandCards = myPlayer?.handCards || [];
-    const myReadyState = myPlayer?.ready || false;
+    const myPlayer = displayPlayers.find(p => p?.userId === gameStore.user.userId) || {};
+    const myHandCards = myPlayer.handCards || [];
+    const myReadyStatus = myPlayer.isReady || false;
+    const currentPlayerIndex = safeRoomInfo.currentPlayerIndex || 0;
 
-    const currentPlayerIndex = roomInfo.currentPlayerIndex || 0;
-    const currentPlayer = roomInfo.players[currentPlayerIndex];
-    const turnUserId = currentPlayer?.userId || null;
+    let turnUserId = null;
+    if (currentPlayerIndex >= 0 && currentPlayerIndex < displayPlayers.length) {
+      turnUserId = displayPlayers[currentPlayerIndex]?.userId || null;
+    } else if (displayPlayers.length > 0) {
+      turnUserId = displayPlayers[0]?.userId || null;
+    }
 
+    const lastPlayedCards = safeRoomInfo.lastPlayedCards === null
+      ? []
+      : safeRoomInfo.lastPlayedCards || [];
     gameStore.updateGameState({
-      roomPlayers: roomInfo.players || [],
+      roomPlayers: displayPlayers,
       handCards: myHandCards,
       turnUserId: turnUserId,
-      lastOutCards: roomInfo.lastPlayedCards || [],
-      gameStarted: roomInfo.status === 'PLAYING',
+      lastOutCards: lastPlayedCards,
+      gameStarted: safeRoomInfo.status === 'PLAYING',
       scores: {
-        northSouth: roomInfo.northSouthScore || 0,
-        eastWest: roomInfo.eastWestScore || 0
+        northSouth: safeRoomInfo.northSouthScore || 0,
+        eastWest: safeRoomInfo.eastWestScore || 0
       },
-      remainCardCount: myHandCards.length || 0
+      remainCardCount: myHandCards.length
     });
-    myReadyState.value = myReadyState;
+    myReadyState.value = myReadyStatus;
 
   } catch (error) {
     console.error('拉取房间状态失败:', error);
@@ -316,13 +380,14 @@ const fetchGameState = async () => {
   }
 };
 
+
 const handleGameMessage = (message) => {
   const { type, content, data } = message;
   console.log('收到后端广播:', message);
 
   if (content) systemTip.value = content;
   switch (type) {
-    case 'PLAYER_READY_CHANGE':
+    case 'READY':
       const updatedPlayers = gameState.value.roomPlayers.map(player => {
         if (player.userId === data.playerId) {
           return { ...player, isReady: data.isReady };
@@ -395,7 +460,7 @@ const handleGameMessage = (message) => {
         {
           confirmButtonText: '返回大厅',
           callback: () => {
-            router.push('/hall');
+            router.push('/gameHall');
           }
         }
       );
@@ -497,14 +562,19 @@ const startGame = async () => {
         type: 'info'
       }
     ).then(async () => {
-      // 调用后端开始游戏接口
-      await startGameApi(roomId);
-      // 发送WebSocket指令
+      ElMessageBox.alert('敬请期待', '提示', {
+          confirmButtonText: '确定',
+          callback: () => {
+             router.push('/gameHall');
+          }
+        });
+      return;
+      /*await startGameApi(roomId);
       sendGameOperation(roomId, {
         opType: 'START_GAME',
         userId: gameStore.user.userId,
         data: null
-      });
+      });*/
     });
   } catch (error) {
     if (error !== 'cancel') {
@@ -513,7 +583,7 @@ const startGame = async () => {
   }
 };
 
-// 核心方法8：退出房间
+// 退出房间
 const exitRoom = () => {
   ElMessageBox.confirm(
     '确认退出当前房间？',
@@ -529,7 +599,7 @@ const exitRoom = () => {
     // 清空状态
     gameStore.clearRoomState();
     // 返回大厅
-    router.push('/hall');
+    router.push('/gameHall');
   });
 };
 </script>
@@ -543,7 +613,6 @@ const exitRoom = () => {
   box-sizing: border-box;
   background-color: #f0f8f0;
   position: relative;
-  overflow: hidden;
 }
 
 /* 加载中 */
@@ -576,7 +645,8 @@ const exitRoom = () => {
 /* 座位容器 */
 .seat-container {
   width: 100%;
-  height: calc(100% - 200px);
+  min-height: 600px;
+  height: calc(100vh - 250px);
   position: relative;
 }
 
@@ -598,29 +668,27 @@ const exitRoom = () => {
 
 /* 座位定位 */
 .seat-top {
-  top: 0;
+  top: 20px;
   left: 50%;
   transform: translateX(-50%);
 }
 
 .seat-left {
-  left: 50px;
+  left: 20px;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .seat-right {
-  right: 50px;
+  right: 20px;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .seat-bottom {
-  bottom: 0;
+  bottom: -50px;
   left: 50%;
   transform: translateX(-50%);
-  width: 80%;
-  height: 300px;
 }
 
 /* 玩家头像 */

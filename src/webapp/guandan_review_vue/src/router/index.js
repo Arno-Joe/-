@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { parseJwt } from '../utils/jwt'
+import request from '../utils/request'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -29,12 +30,6 @@ const router = createRouter({
           props: true,
           meta: { requiresAuth: true }
 
-      },
-      {
-          path: '/post-page',
-          name: 'postPage',
-          component: () => import('../views/PostPage.vue'),
-          meta: { requiresAuth: true }
       },
       {
           path: '/post-page',
@@ -104,6 +99,12 @@ const router = createRouter({
         props: true
     },
     {
+              path: '/replay',
+              name: 'Replay',
+              component: () => import('../views/ReplayView.vue'), // 对应刚才创建的文件
+              meta: { requiresAuth: true }
+    },
+    {
         path: '/game',
         name: 'game',
         component: () => import('../views/GameView.vue'),
@@ -112,10 +113,9 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const token = localStorage.getItem('token')
-  const role = localStorage.getItem('role')
-  const { isValid } = token ? parseJwt(token) : { isValid: false }
+  const { isValid, role } = token ? parseJwt(token) : { isValid: false, role: null }
 
   if (to.name === 'login' || to.name === 'register') {
     if (token && isValid) {
@@ -127,7 +127,6 @@ router.beforeEach((to, from, next) => {
     } else {
       if (token && !isValid) {
         localStorage.removeItem('token')
-        localStorage.removeItem('role')
         localStorage.removeItem('username')
       }
       next()
@@ -139,7 +138,6 @@ router.beforeEach((to, from, next) => {
     } else {
       localStorage.removeItem('token')
       localStorage.removeItem('username')
-      localStorage.removeItem('role')
       ElMessage.error('无管理员权限')
       next({ name: 'login' })
     }

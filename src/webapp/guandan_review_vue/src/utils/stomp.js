@@ -1,18 +1,15 @@
 import SockJS from 'sockjs-client';
-import { Client } from 'stompjs';
+import Stomp from 'stompjs';
 import { ElMessage } from 'element-plus';
 import { BASE_URL } from './request';
 
 const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL ||
-  BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://');
+  BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://') + '/ws/guandan';
 
-// STOMP客户端实例
 let stompClient = null;
-// 重连定时器
 let reconnectTimer = null;
-// 订阅的房间ID（用于重连后重新订阅）
 let subscribedRoomId = null;
-// 消息回调函数（供页面接收消息）
+let roomSubscription = null; // 保存订阅实例
 let messageCallback = null;
 
 /**
@@ -21,44 +18,51 @@ let messageCallback = null;
  */
 export function initStomp(callback) {
   messageCallback = callback;
-  if (stompClient?.connected) {
+  if (stompClient && stompClient.connected) {
     disconnectStomp();
   }
-  const socketUrl = `${WS_BASE_URL}/ws/guandan`;
-  const socket = new SockJS(socketUrl);
-  stompClient = new Client({
-    webSocketFactory: () => socket,
-    reconnectDelay: 5000, // 重连延迟
-    debug: (str) => {
-      if (import.meta.env.DEV) {
-        console.log('STOMP debug:', str);
+
+  try {
+    const socketUrl = `${WS_BASE_URL}`;
+    const socket = new SockJS(socketUrl);
+    stompClient = Stomp.over(socket);
+
+    stompClient.debug = import.meta.env.DEV
+      ? (str) => console.log('STOMP debug:', str)
+      : () => {};
+
+    stompClient.connect(
+      {token:  localStorage.getItem('token')},
+      (frame) => {
+        console.log('STOMP连接成功:', frame);
+        ElMessage.success('已连接到游戏服务器');
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+
+        if (subscribedRoomId) {
+          subscribeRoom(subscribedRoomId);
+        }
+      },
+      (error) => {
+        console.error('STOMP连接失败/断开:', error);
+        ElMessage.warning('与游戏服务器断开连接，正在重连...');
+        if (!reconnectTimer) {
+          reconnectTimer = setTimeout(() => {
+            initStomp(messageCallback);
+          }, 5000);
+        }
       }
+    );
+  } catch (error) {
+    console.error('初始化STOMP失败:', error);
+    ElMessage.error('连接游戏服务器失败，请稍后重试');
+
+    if (!reconnectTimer) {
+      reconnectTimer = setTimeout(() => {
+        initStomp(messageCallback);
+      }, 5000);
     }
-  });
-
-  stompClient.onConnect = (frame) => {
-    console.log('STOMP连接成功:', frame);
-    ElMessage.success('已连接到游戏服务器');
-    clearInterval(reconnectTimer);
-    if (subscribedRoomId) {
-      subscribeRoom(subscribedRoomId);
-    }
-  };
-
-  stompClient.onDisconnect = () => {
-    console.log('STOMP连接断开');
-    ElMessage.warning('与游戏服务器断开连接，正在重连...');
-    reconnectTimer = setInterval(() => {
-      initStomp(messageCallback);
-    }, 5000);
-  };
-
-  stompClient.onStompError = (frame) => {
-    console.error('STOMP错误:', frame.headers['message']);
-    ElMessage.error('游戏连接异常：' + frame.headers['message']);
-  };
-
-  stompClient.activate();
+  }
 }
 
 /**
@@ -66,25 +70,33 @@ export function initStomp(callback) {
  * @param {String} roomId 房间ID
  */
 export function subscribeRoom(roomId) {
-  if (!stompClient || !stompClient.connected) {
-    ElMessage.error('未连接到游戏服务器');
-    return;
-  }
-  // 取消旧订阅
-  if (subscribedRoomId) {
-    stompClient.unsubscribe(`/topic/game/${subscribedRoomId}`);
-  }
-  // 订阅新房间
-  subscribedRoomId = roomId;
-  stompClient.subscribe(`/topic/game/${roomId}`, (message) => {
-    const msg = JSON.parse(message.body);
-    console.log('收到房间消息:', msg);
-    if (messageCallback) {
-      messageCallback(msg);
+  const checkAndSubscribe = () => {
+    if (stompClient && stompClient.connected) {
+      if (roomSubscription) {
+        roomSubscription.unsubscribe();
+        roomSubscription = null;
+      }
+      subscribedRoomId = roomId;
+      roomSubscription = stompClient.subscribe(`/topic/game/${roomId}`, (message) => {
+        try {
+          const msg = JSON.parse(message.body);
+          console.log('收到房间消息:', msg);
+          if (messageCallback) {
+            messageCallback(msg);
+          }
+        } catch (error) {
+          console.error('解析房间消息失败:', error);
+          ElMessage.warning('收到无效的游戏消息');
+        }
+      });
+      ElMessage.success(`已订阅房间[${roomId}]消息`);
+    } else {
+      setTimeout(checkAndSubscribe, 100);
     }
-  });
-  ElMessage.success(`已订阅房间[${roomId}]消息`);
+  };
+  checkAndSubscribe();
 }
+
 
 /**
  * 发送游戏操作消息
@@ -96,22 +108,42 @@ export function sendGameOperation(roomId, req) {
     ElMessage.error('未连接到游戏服务器');
     return;
   }
-  const sendUrl = `/app/game/operation/${roomId}`;
-  stompClient.publish({
-    destination: sendUrl,
-    body: JSON.stringify(req)
-  });
+
+  try {
+    const sendUrl = `/app/game/operation/${roomId}`;
+    stompClient.send(
+      sendUrl,
+      {},
+      JSON.stringify(req)
+    );
+  } catch (error) {
+    console.error('发送游戏消息失败:', error);
+    ElMessage.error('发送操作失败，请重试');
+  }
 }
 
 /**
  * 断开STOMP连接
  */
 export function disconnectStomp() {
+  if (roomSubscription) {
+    roomSubscription.unsubscribe();
+    roomSubscription = null;
+  }
   if (stompClient) {
-    stompClient.deactivate();
+    stompClient.disconnect(() => {
+      console.log('STOMP连接已手动断开');
+    });
     stompClient = null;
   }
-  clearInterval(reconnectTimer);
+  // 清除定时器
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  // 重置状态
   subscribedRoomId = null;
-  console.log('STOMP连接已手动断开');
+  messageCallback = null;
+
+  ElMessage.info('已断开与游戏服务器的连接');
 }

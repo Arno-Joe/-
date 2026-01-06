@@ -78,6 +78,26 @@ public class PostController {
         return postService.getPostDetail(postId);
     }
 
+    @GetMapping("/post/count/{userId}")
+    public CommonResp<Integer> getPostCount(@PathVariable Long userId) {
+        return postService.getPostCount(userId);
+    }
+
+    @GetMapping("/post/like-count/{userId}")
+    public CommonResp<Integer> getPostLikeCount(@PathVariable Long userId) {
+        return postService.getPostLikeCount(userId);
+    }
+
+    @GetMapping("/comment/count/{userId}")
+    public CommonResp<Integer> getCommentCount(@PathVariable Long userId) {
+        return commentService.getCommentCount(userId);
+    }
+
+    @GetMapping("/comment/like-count/{userId}")
+    public CommonResp<Integer> getCommentLikeCount(@PathVariable Long userId) {
+        return commentService.getCommentLikeCount(userId);
+    }
+
     /**
      * 分页查询帖子列表
      */

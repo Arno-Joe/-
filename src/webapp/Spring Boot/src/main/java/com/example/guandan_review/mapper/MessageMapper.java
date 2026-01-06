@@ -33,4 +33,7 @@ public interface MessageMapper extends BaseMapper<Message> {
             "WHERE m.conversation_id = #{conversationId} AND m.is_deleted = 0 " +
             "ORDER BY m.sequence ASC")
     List<Message> findByConversationIdWithInputSource(Long conversationId);
+
+    @Select("SELECT * FROM Message WHERE conversation_id = #{conversationId} AND sender_type = 'MODEL' ORDER BY send_time DESC LIMIT 1")
+    Message findLatestModelMessage(Long conversationId);
 }

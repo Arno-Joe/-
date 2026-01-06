@@ -81,7 +81,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public CommonResp<Map<String, Object>> login(String username, String password) {
         User user = userMapper.findByUsername(username);
         if (user == null) {
-            operationLogService.recordOperationLog(null, null, "LOGIN", "用户登录，用户不存在", "未知", OperationResult.FAIL);
             return CommonResp.fail("用户不存在");
         }
 
@@ -95,7 +94,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             return CommonResp.fail("用户已禁用，请联系管理员");
         }
 
-        String token = jwtUtil.generateToken(user.getId());
+        String token = jwtUtil.generateToken(user.getId(),user.getRole().getCode());
 
         Map<String, Object> data = new HashMap<>();
         data.put("token", token);

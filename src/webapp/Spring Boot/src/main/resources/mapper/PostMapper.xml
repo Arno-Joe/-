@@ -163,4 +163,10 @@
         LIMIT #{limit}
     </select>
 
+    <select id="getTotalLikeCountByUserId" resultType="int">
+        SELECT COALESCE(SUM(like_count), 0)
+        FROM Post
+        WHERE user_id = #{userId} AND is_deleted = 0
+    </select>
+
 </mapper>

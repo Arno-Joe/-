@@ -10,10 +10,10 @@ import org.apache.ibatis.annotations.Select;
 public interface PostTagMapper extends BaseMapper<PostTag> {
 
     @Select("DELETE FROM PostTag WHERE post_id = #{postId}")
-    int deleteByPostId(@Param("postId") Long postId);
+    Integer deleteByPostId(@Param("postId") Long postId);
 
     @Select("DELETE FROM PostTag WHERE tag_id = #{tagId}")
-    int deleteByTagId(@Param("tagId") Long tagId);
+    Integer deleteByTagId(@Param("tagId") Long tagId);
 
     @Select("SELECT COUNT(*) FROM PostTag pt " +
             "INNER JOIN Post p ON pt.post_id = p.id " +

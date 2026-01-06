@@ -18,7 +18,8 @@ public interface PostMapper extends BaseMapper<Post> {
                                      @Param("fuzzyTagSearch") Boolean fuzzyTagSearch);
     PostListDTO selectPostDetail(@Param("postId") Long postId);
     int incrementViewCount(@Param("postId") Long postId);
-    int countByUserId(@Param("userId") Long userId);
+    Integer countByUserId(@Param("userId") Long userId);
     List<PostListDTO> selectHotPosts(@Param("limit") int limit);
     List<PostListDTO> selectLatestPosts(@Param("limit") int limit);
+    Integer getTotalLikeCountByUserId(@Param("userId") Long userId);
 }

@@ -10,6 +10,9 @@
           </svg>
           返回论坛
         </button>
+        <button class="btn-back" @click="goBackToLastPage">
+          返回上页
+        </button>
       </div>
 
       <!-- 帖子详情卡片 -->
@@ -597,6 +600,10 @@ export default {
       this.$router.push('/post-page')
     },
 
+    goBackToLastPage(){
+      this.$router.go(-1);
+    },
+
     // 点赞帖子
     async handlePostLike() {
       if (!this.post) return
@@ -821,6 +828,9 @@ export default {
 /* 返回导航 */
 .back-nav {
   margin-bottom: 20px;
+  display: flex;
+  gap: 10px; /* 添加按钮之间的间距 */
+  align-items: center; /* 垂直居中对齐 */
 }
 
 .btn-back {
@@ -836,6 +846,8 @@ export default {
   font-size: 14px;
   transition: all 0.3s ease;
   font-weight: 500;
+  width: 140px; /* 固定宽度 */
+  justify-content: center; /* 按钮内部内容居中 */
 }
 
 .btn-back:hover {

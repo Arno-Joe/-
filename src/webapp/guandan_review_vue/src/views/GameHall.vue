@@ -68,7 +68,7 @@
             type="success"
             icon="el-icon-user-add"
             @click="handleJoinRoom(room.roomId)"
-            :disabled="room.playerCount >= 4 || room.status === 1"
+            :disabled="isRoomFullAndNotInRoom(room)"
           >
             加入房间
           </el-button>
@@ -104,18 +104,27 @@ onUnmounted(() => {
 /**
  * 获取房间列表
  */
+/**
+ * 获取房间列表
+ */
 const fetchRoomList = async () => {
   try {
     const res = await getRoomList(onlyNotFull.value);
     roomList.value = (res.data || []).map(room => {
       const owner = room.players.find(player => player.userId === room.ownerId);
+      const isInRoom = room.players.some(player =>
+        player.userId === gameStore.user.userId
+      );
+
       return {
         roomId: room.roomId,
         creatorName: owner?.userName || '未知',
         playerCount: room.players.length,
         maxPlayerCount: 4,
         status: room.status === 'WAIT' ? 0 : 1,
-        createTime: room.gameStartTime || Date.now()
+        players: room.players, // 保留玩家列表用于判断
+        createTime: room.gameStartTime || Date.now(),
+        isInRoom: isInRoom // 添加是否在房间的标记
       };
     });
   } catch (error) {
@@ -123,6 +132,7 @@ const fetchRoomList = async () => {
     ElMessage.error('获取房间列表失败，请稍后重试');
   }
 };
+
 
 /**
  * 创建房间
@@ -144,10 +154,7 @@ const handleCreateRoom = async () => {
         gameStore.user.avatar
       );
       ElMessage.success(`房间创建成功！ID：${roomId.data}`);
-      router.push({
-        path: '/onlineGame',
-        query: { roomId }
-      });
+      handleJoinRoom(roomId.data)
     });
   } catch (error) {
     if (error !== 'cancel') {
@@ -163,9 +170,18 @@ const handleCreateRoom = async () => {
  */
 const handleJoinRoom = async (roomId) => {
   try {
+    // 查找房间信息以确定是否为重连
+    const room = roomList.value.find(r => r.roomId === roomId);
+    const isReconnect = room && room.players &&
+      room.players.some(player => player.userId === gameStore.user.userId);
+
+    const confirmMessage = isReconnect
+      ? `确认重新连接到房间【${roomId}】？`
+      : `确认加入房间【${roomId}】？`;
+
     ElMessageBox.confirm(
-      `确认加入房间【${roomId}】？`,
-      '加入房间',
+      confirmMessage,
+      isReconnect ? '重新连接' : '加入房间',
       {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
@@ -179,7 +195,8 @@ const handleJoinRoom = async (roomId) => {
         gameStore.user.avatar
       );
       if (success) {
-        ElMessage.success('加入房间成功！');
+        const message = isReconnect ? '重连成功！' : '加入房间成功！';
+        ElMessage.success(message);
         router.push({
           path: '/onlineGame',
           query: { roomId }
@@ -192,6 +209,15 @@ const handleJoinRoom = async (roomId) => {
       ElMessage.error('加入房间失败：' + (error.msg || '房间不存在/人数已满/游戏中'));
     }
   }
+};
+
+
+const isRoomFullAndNotInRoom = (room) => {
+  if (room.playerCount < 4) return false;
+  const isInRoom = room.players && room.players.some(player =>
+    player.userId === Number(gameStore.user.userId)
+  );
+  return !isInRoom;
 };
 
 /**

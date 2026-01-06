@@ -58,6 +58,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../utils/request'
 import { fetchUserInfo } from '../utils/userInfo'
+import { useGameStore } from '../stores/game'
 
 const router = useRouter()
 
@@ -86,7 +87,6 @@ const handleLogin = async () => {
     })
     localStorage.setItem('token', res.data.token)
     localStorage.setItem('username', form.username)
-    localStorage.setItem('role', res.data.role)
     localStorage.setItem('userId', res.data.userId)
     const avatar = await fetchUserInfo()
     if (avatar) {

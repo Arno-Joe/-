@@ -29,4 +29,7 @@ public interface CommentService extends IService<Comment> {
      * 获取评论回复列表
      */
     CommonResp<List<CommentDTO>> getRepliesByParentId(Long parentId);
+
+    CommonResp<Integer> getCommentCount(Long userId);
+    CommonResp<Integer> getCommentLikeCount(Long userId);
 }

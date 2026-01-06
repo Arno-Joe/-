@@ -47,4 +47,6 @@ public interface PostService extends IService<Post> {
      * 增加帖子浏览数
      */
     void incrementViewCount(Long postId);
+    CommonResp<Integer> getPostCount(Long userId);
+    CommonResp<Integer> getPostLikeCount(Long userId);
 }
