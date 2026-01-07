@@ -167,7 +167,7 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         String actualFilePath = filePath.replace(fileAccessPrefix, "");
         Path path = Paths.get(uploadPath, actualFilePath);
         UrlResource resource = new UrlResource(path.toUri());
-        String type = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        String type = getFileType(inputSource.getSourceName());
         if (resource.exists()) {
             String encodedDisposition = FileNameEncodeUtils.encodeDisposition("inline", inputSource.getSourceName());
             return ResponseEntity.ok()
