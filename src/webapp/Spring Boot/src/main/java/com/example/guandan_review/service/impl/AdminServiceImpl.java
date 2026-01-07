@@ -62,7 +62,12 @@ public class AdminServiceImpl extends ServiceImpl<AdminMapper, User> implements 
             return false;
         }
         user.setStatus(status);
-        operationLogService.recordOperationLog(userId, null, "封禁用户", "封禁用户ID为" + userId + "的用户", "未知", OperationResult.SUCCESS);
+        if (status == UserStatus.DISABLED) {
+            operationLogService.recordOperationLog(userId, null, "封禁用户", "封禁用户ID为" + userId + "的用户", "未知", OperationResult.SUCCESS);
+        }
+        else {
+            operationLogService.recordOperationLog(userId, null, "解封用户", "解封用户ID为" + userId + "的用户", "未知", OperationResult.SUCCESS);
+        }
         return this.updateById(user);
     }
 

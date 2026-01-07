@@ -26,6 +26,12 @@ public interface UserMapper extends BaseMapper<User> {
                 .eq(User::getIsDeleted, 0));
     }
 
+    default User findByPhone(String phone) {
+        return selectOne(new LambdaQueryWrapper<User>()
+                .eq(User::getPhone, phone)
+                .eq(User::getIsDeleted, 0));
+    }
+
     default UserInfoDTO findUserInfoById(Long id) {
         return selectOne(new LambdaQueryWrapper<User>()
                 .select(User::getId,
