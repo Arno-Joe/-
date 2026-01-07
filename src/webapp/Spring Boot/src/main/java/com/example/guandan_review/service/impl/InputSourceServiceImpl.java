@@ -15,6 +15,7 @@ import com.example.guandan_review.mapper.InputSourceMapper;
 import com.example.guandan_review.mapper.MessageMapper;
 import com.example.guandan_review.service.InputSourceService;
 import com.example.guandan_review.service.OperationLogService;
+import com.example.guandan_review.util.GuandanJsonParser;
 import com.example.guandan_review.util.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
@@ -226,21 +227,52 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         }
     }
 
-    private String parseFileContent(File file,String content) {
-        if (file.getName().endsWith(".txt") || file.getName().endsWith(".json")) {
+    private String parseFileContent(File file, String content) {
+        if (file.getName().endsWith(".txt")) {
             try (FileReader reader = new FileReader(file);
                  BufferedReader br = new BufferedReader(reader)) {
                 StringBuilder sb = new StringBuilder();
                 String line;
                 while ((line = br.readLine()) != null) {
-                    sb.append(line);
+                    sb.append(line).append("\n");
                 }
-                return content==null?(sb.toString()):(content+"\n"+sb);
+                String fileContent = sb.toString().trim();
+                return content == null ? fileContent : (content + "\n" + fileContent);
             } catch (IOException e) {
                 return "文件解析失败：" + e.getMessage();
             }
+        } else if (file.getName().endsWith(".json")) {
+            try (FileReader reader = new FileReader(file);
+                 BufferedReader br = new BufferedReader(reader)) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line).append("\n");
+                }
+                String jsonContent = sb.toString().trim();
+                if (isSpecialGuandanJson(jsonContent)) {
+                    String parsedContent = GuandanJsonParser.parseGuandanJson(jsonContent);
+                    return content == null ? parsedContent : (content + "\n" + parsedContent);
+                } else {
+                    return content == null ? jsonContent : (content + "\n" + jsonContent);
+                }
+            } catch (IOException e) {
+                return "JSON文件解析失败：" + e.getMessage();
+            }
         } else {
             return "非文本文件";
+        }
+    }
+
+    private boolean isSpecialGuandanJson(String jsonContent) {
+        try {
+            com.alibaba.fastjson2.JSONObject jsonObject = com.alibaba.fastjson2.JSON.parseObject(jsonContent);
+            String dataType = jsonObject.getString("__dataType");
+            String format = jsonObject.getString("__format");
+
+            return "guandan_match_data".equals(dataType) && "special_guandan_format".equals(format);
+        } catch (Exception e) {
+            return false;
         }
     }
 
