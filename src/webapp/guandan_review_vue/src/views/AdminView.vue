@@ -319,8 +319,6 @@ const logList = reactive({
 })
 const logLoading = ref(false)
 
-// ========== 用户管理函数 ==========
-// 用户管理相关函数保持不变...
 const loadUserList = async () => {
   try {
     loading.value = true
@@ -363,35 +361,153 @@ const loadUserList = async () => {
   }
 }
 
-// 新增：处理页数大小输入变化
 const handlePageSizeInput = () => {
   currentPage.value = 1
   loadUserList()
 }
 
-// 新增：处理页码变化（点击按钮）
 const handlePageChange = (newPage) => {
   if (newPage < 1 || newPage > userList.pages) return
   currentPage.value = newPage
   loadUserList()
 }
 
-// 修改：保持原有的handleCurrentChange函数
 const handleCurrentChange = () => {
   loadUserList()
 }
 
-// 其他用户管理函数保持不变...
 const deleteUser = async (userId) => {
-  // ... 保持不变
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除该用户吗？删除后数据将无法恢复',
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    loading.value = true
+    const response = await request.delete(`/admin/user/${userId}`)
+
+    if (response.code === 200) {
+      const index = userList.records.findIndex(user => user.id === Number(userId))
+      if (index > -1) {
+        userList.records.splice(index, 1)
+        userList.total = userList.total - 1
+      }
+
+      ElMessage.success('用户删除成功')
+
+      if (userList.records.length === 0 && currentPage.value > 1) {
+        currentPage.value = currentPage.value - 1
+        loadUserList()
+      }
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`删除用户失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info('已取消删除')
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
 const toggleUserStatus = async (userId, newStatus) => {
-  // ... 保持不变
+  try {
+    const actionText = newStatus === 'DISABLED' ? '封禁' : '解禁'
+    const confirmText = newStatus === 'DISABLED'
+      ? '确定要封禁该用户吗？封禁后用户将无法登录系统'
+      : '确定要解禁该用户吗？解禁后用户可以正常登录系统'
+
+    await ElMessageBox.confirm(
+      confirmText,
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    loading.value = true
+    const response = await request.put(`/admin/user/${userId}/status?status=${newStatus}`)
+
+    if (response.code === 200) {
+      const userIndex = userList.records.findIndex(user => user.id === Number(userId))
+      if (userIndex > -1) {
+        userList.records[userIndex].status = newStatus
+      }
+
+      ElMessage.success(`用户${actionText}成功`)
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`${actionText}用户失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info(`已取消${actionText}`)
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
+// 重置密码函数
 const resetUserPassword = async (userId, userEmail) => {
-  // ... 保持不变
+  try {
+    const newPassword = 'Guandan123'
+
+    await ElMessageBox.confirm(
+      `确定要将用户密码重置为：${newPassword} 吗？密码重置后将会向用户发送通知邮件。`,
+      '重置密码确认',
+      {
+        confirmButtonText: '确定重置',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    loading.value = true
+
+    const passwordResponse = await request.put(`/admin/user/${userId}/reset-password?newPassword=${newPassword}`)
+
+    if (passwordResponse.code === 200) {
+      // 密码重置成功，现在发送通知
+      try {
+        if (userEmail) {
+          const noticeRequestDTO = {
+            email: userEmail,
+            newPassword: newPassword
+          }
+
+          const noticeResponse = await request.post('/admin/send-notice', noticeRequestDTO)
+
+          if (noticeResponse.code === 200) {
+            ElMessage.success(`密码重置成功！新密码为：${newPassword}，已向用户邮箱 ${userEmail} 发送通知`)
+          } else {
+            ElMessage.success(`密码重置成功！新密码为：${newPassword}，但通知发送失败：${noticeResponse.msg}`)
+          }
+        } else {
+          ElMessage.success(`密码重置成功！新密码为：${newPassword}，但用户邮箱为空，无法发送通知`)
+        }
+      } catch (noticeError) {
+        ElMessage.success(`密码重置成功！新密码为：${newPassword}，但通知发送失败：${noticeError.response?.data?.msg || noticeError.message}`)
+      }
+    } else {
+      ElMessage.error(passwordResponse.msg || '密码重置失败')
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(`重置密码失败：${error.response?.data?.msg || error.message}`)
+    } else {
+      ElMessage.info('已取消重置密码')
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleSearch = () => {
@@ -399,7 +515,6 @@ const handleSearch = () => {
   loadUserList()
 }
 
-// ========== 系统日志函数 ==========
 const loadLogList = async () => {
   try {
     logLoading.value = true
@@ -440,25 +555,23 @@ const loadLogList = async () => {
   }
 }
 
-// 新增：处理日志页数大小输入变化
+// 处理日志页数大小输入变化
 const handleLogPageSizeInput = () => {
   logCurrentPage.value = 1
   loadLogList()
 }
 
-// 新增：处理日志页码变化（点击按钮）
+// 处理日志页码变化（点击按钮）
 const handleLogPageChange = (newPage) => {
   if (newPage < 1 || newPage > logList.pages) return
   logCurrentPage.value = newPage
   loadLogList()
 }
 
-// 修改：保持原有的handleLogCurrentChange函数
 const handleLogCurrentChange = () => {
   loadLogList()
 }
 
-// ========== 退出登录函数 ==========
 const handleLogout = () => {
   ElMessageBox.confirm(
     '确定要退出登录吗？',
@@ -467,13 +580,10 @@ const handleLogout = () => {
       type: 'info'
     }
   ).then(() => {
-    // 清除本地存储的认证信息
     localStorage.removeItem('token')
     localStorage.removeItem('username')
     localStorage.removeItem('userId')
     localStorage.removeItem('avatar')
-
-    // 跳转到登录界面
     router.push('/')
 
     ElMessage.success('退出登录成功')
@@ -482,7 +592,6 @@ const handleLogout = () => {
   })
 }
 
-// ========== 初始化加载 ==========
 onMounted(() => {
   loadUserList()
 })

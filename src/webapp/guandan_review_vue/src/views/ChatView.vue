@@ -25,13 +25,29 @@
             :key="chat.id"
             :index="chat.id + ''"
             class="chat-menu-item"
+            @dblclick="startRename(chat)"
           >
             <i class="el-icon-message" slot="icon"></i>
-            <span class="chat-title">{{ chat.title }}</span>
-             <Delete
-                class="delete-chat-icon"
-                @click.stop="deleteChat(chat.id)"
-             />
+            <span
+              v-if="renamingChatId !== chat.id"
+              class="chat-title"
+              @dblclick.stop="startRename(chat)"
+            >
+              {{ chat.title }}
+            </span>
+            <el-input
+              v-else
+              v-model="renamingTitle"
+              class="rename-input"
+              size="small"
+              @blur="confirmRename(chat.id)"
+              @keyup.enter="confirmRename(chat.id)"
+              ref="renameInputRef"
+            />
+            <Delete
+              class="delete-chat-icon"
+              @click.stop="deleteChat(chat.id)"
+            />
           </el-menu-item>
         </el-menu>
       </el-aside>
@@ -65,18 +81,18 @@
                             <el-button
                               type="primary"
                               size="small"
-                              link
                               @click="previewFile(msg.inputSourceId)"
                               v-if="msg.fileUrl"
+                              plain
                             >
                               预览
                             </el-button>
                             <el-button
-                              type="primary"
+                              type="success"
                               size="small"
-                              link
                               @click="downloadFile(msg.inputSourceId, msg.fileName)"
                               v-if="msg.fileUrl"
+                              plain
                             >
                               下载
                             </el-button>
@@ -201,6 +217,10 @@ const loading = ref(false)
 const historyLoading = ref(false)
 const selectedFile = ref(null)
 const fileSelectTip = ref('')
+const renamingChatId = ref(null)
+const renamingTitle = ref('')
+const renameInputRef = ref(null)
+
 
 const formatFileSize = (bytes) => {
   if (bytes === 0) return '0 Bytes'
@@ -215,6 +235,63 @@ const removeSelectedFile = () => {
   fileSelectTip.value = ''
 }
 
+// 修改对话名称
+const renameChat = async (chatId, newName) => {
+  try {
+    loading.value = true
+    const response = await request.put(`/conver/${chatId}/name`, null, {
+      params: {
+        newName: newName
+      }
+    })
+    if (response.code === 200) {
+      const chat = chatList.value.find(chat => chat.id === chatId)
+      if (chat) {
+        chat.title = newName
+        if (currentChat.value?.id === chatId) {
+          currentChat.value.title = newName
+        }
+        ElMessage.success('对话名称修改成功')
+      }
+    } else {
+      ElMessage.error(response.msg || '修改对话名称失败')
+    }
+  } catch (error) {
+    ElMessage.error(`修改对话名称失败：${error.response?.data?.msg || error.message}`)
+  } finally {
+    loading.value = false
+  }
+}
+
+// 开始重命名
+const startRename = (chat) => {
+  renamingChatId.value = chat.id
+  renamingTitle.value = chat.title
+  // 等待DOM更新后聚焦输入框
+  nextTick(() => {
+    if (renameInputRef.value) {
+      renameInputRef.value.focus()
+    }
+  })
+}
+
+// 确认重命名
+const confirmRename = async (chatId) => {
+  if (!renamingTitle.value.trim()) {
+    ElMessage.warning('对话名称不能为空')
+    renamingChatId.value = null
+    renamingTitle.value = ''
+    return
+  }
+
+  if (renamingTitle.value.trim() !== chatList.value.find(c => c.id === chatId)?.title) {
+    await renameChat(chatId, renamingTitle.value.trim())
+  }
+
+  renamingChatId.value = null
+  renamingTitle.value = ''
+}
+
 //文件预览
 const previewFile = async (inputSourceId) => {
   try {
@@ -225,20 +302,42 @@ const previewFile = async (inputSourceId) => {
     });
 
     const blob = new Blob([response.data], {
-      type: response.headers['content-type'] || 'text/plain'
+      type: response.headers['content-type'] || 'application/json'
     });
-    const previewUrl = window.URL.createObjectURL(blob);
 
-    const previewWindow = window.open('', '_blank');
-    previewWindow.document.write('<iframe src="' + previewUrl + '" width="100%" height="100%" frameborder="0"></iframe>');
-    previewWindow.document.close();
-    setTimeout(() => {
-      window.URL.revokeObjectURL(previewUrl);
-    }, 60000);
+    if (blob.type.startsWith('text/') || blob.type.includes('json')) {
+      const text = await blob.text();
+      const previewWindow = window.open('', '_blank');
+      previewWindow.document.write(`
+        <html>
+          <head>
+            <title>文件预览</title>
+            <style>
+              body { font-family: monospace; padding: 20px; background: #f5f5f5; }
+              pre { background: white; padding: 15px; border-radius: 4px; white-space: pre-wrap; }
+            </style>
+          </head>
+          <body>
+            <pre>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+          </body>
+        </html>
+      `);
+      previewWindow.document.close();
+    }
+    else {
+      const previewUrl = window.URL.createObjectURL(blob);
+      const previewWindow = window.open('', '_blank');
+      previewWindow.document.write('<iframe src="' + previewUrl + '" width="100%" height="100%" frameborder="0"></iframe>');
+      previewWindow.document.close();
+      previewWindow.addEventListener('beforeunload', () => {
+        window.URL.revokeObjectURL(previewUrl);
+      });
+    }
   } catch (error) {
     ElMessage.error('文件预览失败：' + (error.message || '网络错误'));
   }
 };
+
 
 //文件下载
 const downloadFile = async (inputSourceId, fileName) => {
@@ -895,9 +994,50 @@ onMounted(async () => {
 
 .file-actions {
   margin-top: 5px;
+  display: flex;
+  gap: 8px;
 }
 
 .file-actions .el-button {
-  margin-right: 10px;
+  padding: 4px 6px;
+  font-size: 12px;
+  height: 20px;
+  border-radius: 4px;
 }
+
+.file-actions .el-button--primary {
+  background-color: #ecf5ff;
+  border-color: #b3d8ff;
+  color: #409EFF;
+}
+
+.file-actions .el-button--success {
+  background-color: #f0f9eb;
+  border-color: #c2e7b0;
+  color: #67c23a;
+}
+
+.file-actions .el-button--primary:hover,
+.file-actions .el-button--primary:focus {
+  background-color: #409EFF;
+  border-color: #409EFF;
+  color: white;
+}
+
+.file-actions .el-button--success:hover,
+.file-actions .el-button--success:focus {
+  background-color: #67c23a;
+  border-color: #67c23a;
+  color: white;
+}
+
+
+.rename-input {
+  width: calc(100% - 40px);
+}
+
+.rename-input :deep(.el-input__wrapper) {
+  padding: 4px 8px;
+}
+
 </style>
