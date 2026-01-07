@@ -5,12 +5,12 @@ import router from '../router'
 
 //113.44.158.129
 //import.meta.env.VITE_API_BASE_URL
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8082'
-
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://113.44.158.129:8082'
+const TIMEOUT = parseInt(import.meta.env.VITE_REQUEST_TIMEOUT) || 80000
 
 const request = axios.create({
   baseURL: BASE_URL,
-  timeout: 60000,
+  timeout: TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
     'X-User-Id': '1001'
