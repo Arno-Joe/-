@@ -8,8 +8,10 @@
         <div class="base-info-content">
           <div class="avatar-wrap">
             <img
+                :src="userInfo.avatar || defaultAvatar"
                 alt="个人头像"
                 class="user-avatar"
+                @error="handleImageError"
             >
             <button class="change-avatar-btn" @click="changeAvatar">更换头像</button>
 
@@ -20,6 +22,16 @@
                 accept="image/*"
                 @change="onFileChange"
             >
+            <div class="completion-box">
+              <div class="completion-text">
+                <span>资料完整度</span>
+                <span class="completion-num">{{ profileCompletion }}%</span>
+              </div>
+              <div class="progress-bg">
+                <div class="progress-bar" :style="{ width: profileCompletion + '%' }"></div>
+              </div>
+              <p class="completion-tip" v-if="profileCompletion < 100">完善信息不仅能获得更多关注，还能提升账号安全性哦！</p>
+            </div>
           </div>
           <div class="info-list">
             <div class="info-item">
@@ -40,6 +52,10 @@
             </div>
             <div class="info-item">
               <span class="info-label">生日：</span>
+              <span class="info-value">
+                {{ userInfo.birthday }}
+                <span v-if="userAge" class="age-tag">({{ userAge }})</span>
+              </span>
             </div>
             <div class="info-item">
               <span class="info-label">注册时间：</span>
@@ -53,6 +69,7 @@
         </div>
         <button class="edit-base-info-btn" @click="openEditModal">编辑基础信息</button>
       </div>
+
       <div class="info-card stats-card">
         <h2 class="card-title">社交数据</h2>
         <div class="stats-content">
@@ -96,61 +113,61 @@
     </div>
 
     <Transition name="scale">
-    <div class="modal-overlay" v-if="showEditModal" @click="closeEditModal">
-      <div class="modal-content" @click.stop>
-        <div class="modal-header">
-          <h3 class="modal-title">编辑基础信息</h3>
-          <button class="modal-close-btn" @click="closeEditModal">×</button>
-        </div>
-        <div class="modal-body">
-          <form class="edit-form" @submit.prevent="saveUserInfo">
-            <div class="form-group">
-              <label class="form-label">用户名</label>
-              <input type="text" class="form-input" v-model="editForm.username" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">手机号</label>
-              <input type="tel" class="form-input" v-model="editForm.phone" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">邮箱</label>
-              <input type="email" class="form-input" v-model="editForm.email" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">性别</label>
-              <div class="radio-group">
-                <label
-                    class="radio-item"
-                    v-for="option in genderOptions"
-                    :key="option.value"
-                >
-                  <input
-                      type="radio"
-                      name="gender"
-                      :value="option.value"
-                      v-model="editForm.gender"
-                  >
-                  <span>{{ option.label }}</span>
-                </label>
+      <div class="modal-overlay" v-if="showEditModal" @click="closeEditModal">
+        <div class="modal-content" @click.stop>
+          <div class="modal-header">
+            <h3 class="modal-title">编辑基础信息</h3>
+            <button class="modal-close-btn" @click="closeEditModal">×</button>
+          </div>
+          <div class="modal-body">
+            <form class="edit-form" @submit.prevent="saveUserInfo">
+              <div class="form-group">
+                <label class="form-label">用户名</label>
+                <input type="text" class="form-input" v-model="editForm.username" />
               </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">生日</label>
-              <input type="date" class="form-input" v-model="editForm.birthday" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">个人签名</label>
-              <textarea class="form-textarea" v-model="editForm.signature" rows="2"></textarea>
-            </div>
+              <div class="form-group">
+                <label class="form-label">手机号</label>
+                <input type="tel" class="form-input" v-model="editForm.phone" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">邮箱</label>
+                <input type="email" class="form-input" v-model="editForm.email" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">性别</label>
+                <div class="radio-group">
+                  <label
+                      class="radio-item"
+                      v-for="option in genderOptions"
+                      :key="option.value"
+                  >
+                    <input
+                        type="radio"
+                        name="gender"
+                        :value="option.value"
+                        v-model="editForm.gender"
+                    >
+                    <span>{{ option.label }}</span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">生日</label>
+                <input type="date" class="form-input" v-model="editForm.birthday" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">个人签名</label>
+                <textarea class="form-textarea" v-model="editForm.signature" rows="2"></textarea>
+              </div>
 
-            <div class="form-actions">
-              <button type="button" class="btn btn-cancel" @click="showEditModal = false">取消</button>
-              <button type="submit" class="btn btn-save">保存</button>
-            </div>
-          </form>
+              <div class="form-actions">
+                <button type="button" class="btn btn-cancel" @click="showEditModal = false">取消</button>
+                <button type="submit" class="btn btn-save">保存</button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
-    </div>
     </Transition>
 
     <Transition name="scale">
@@ -177,19 +194,53 @@
       <div class="modal-overlay" v-if="showChangePasswordModal" @click="closeChangePasswordModal">
         <div class="modal-content" @click.stop>
           <div class="modal-header">
+            <h3 class="modal-title">修改登录密码</h3>
             <button class="modal-close-btn" @click="closeChangePasswordModal">×</button>
           </div>
+
           <div class="modal-body">
+            <form class="edit-form" @submit.prevent="confirmChangePassword">
+              <p class="verify-tip">
+                验证码将发送至邮箱：<strong>{{ userInfo.email }}</strong>
+              </p>
+
+              <div class="form-group">
+                <label class="form-label">验证码</label>
+                <div class="verify-code-row">
+                  <input
+                      type="text"
+                      class="form-input code-input"
+                      v-model="verificationCode"
+                      placeholder="6位验证码"
+                      maxlength="6"
+                  />
+                  <button
+                      type="button"
+                      class="send-code-btn"
+                      :class="{ 'disabled': countdown > 0 || isLoading }"
+                      @click="handleSendVerifyCode"
+                      :disabled="countdown > 0 || isLoading"
+                  >
+                    {{ countdown > 0 ? `${countdown}s后重发` : (isLoading ? '发送中...' : '发送验证码') }}
+                  </button>
+                </div>
+              </div>
+
               <div class="form-group">
                 <label class="form-label">旧密码</label>
                 <input
+                    type="password"
+                    class="form-input"
                     v-model="passwordForm.oldPassword"
+                    placeholder="请输入当前密码"
                 />
               </div>
 
               <div class="form-group">
                 <label class="form-label">新密码</label>
                 <input
+                    type="password"
+                    class="form-input"
                     v-model="passwordForm.newPassword"
                     placeholder="请输入新密码"
                 />
@@ -198,6 +249,8 @@
               <div class="form-group">
                 <label class="form-label">确认新密码</label>
                 <input
+                    type="password"
+                    class="form-input"
                     v-model="passwordForm.confirmPassword"
                     placeholder="请再次输入新密码"
                 />
@@ -205,6 +258,7 @@
 
               <div class="form-actions">
                 <button type="button" class="btn-cancel" @click="closeChangePasswordModal">取消</button>
+                <button type="submit" class="btn-save">确认修改</button>
               </div>
             </form>
           </div>
@@ -213,31 +267,28 @@
     </Transition>
 
     <Transition name="scale">
-      <div class="modal-overlay" v-if="showFollowModal" @click="closeFollowModal">
-        <div class="modal-content" @click.stop>
+      <div class="modal-overlay" v-if="showSwitchAccountModal" @click="closeSwitchAccountModal">
+        <div class="modal-content" @click.stop style="max-width: 24rem;">
           <div class="modal-header">
-            <h3 class="modal-title">我的关注</h3>
-            <button class="modal-close-btn" @click="closeFollowModal">×</button>
+            <h3 class="modal-title">提示</h3>
+            <button class="modal-close-btn" @click="closeSwitchAccountModal">×</button>
           </div>
           <div class="modal-body">
-            <div class="follow-list">
-              <div
-                  class="follow-item"
-                  :key="follow.id"
+            <div style="padding: 1rem 0; text-align: center; color: #4b5563; font-size: 1rem;">
+              <p>确定要退出当前账号吗？</p>
+              <p style="font-size: 0.875rem; color: #9ca3af; margin-top: 0.5rem;">退出后需要重新登录才能访问。</p>
+            </div>
+
+            <div class="form-actions" style="justify-content: center; margin-top: 1.5rem;">
+              <button type="button" class="btn-cancel" @click="closeSwitchAccountModal">取消</button>
+              <button
+                  type="button"
+                  class="btn-save"
+                  style="background-color: #dc2626; border-color: #dc2626;"
+                  @click="handleLogout"
               >
-                <div class="follow-avatar">
-                  <img :src="follow.avatar" :alt="follow.nickname" class="user-avatar-sm">
-                </div>
-                <div class="follow-info">
-                  <div class="follow-username">{{ follow.nickname }}</div>
-                </div>
-                <button
-                    class="unfollow-btn"
-                    @click="confirmUnfollow(follow)"
-                >
-                  取消关注
-                </button>
-              </div>
+                确认退出
+              </button>
             </div>
           </div>
         </div>
@@ -245,38 +296,37 @@
     </Transition>
 
     <Transition name="scale">
-        <div class="modal-content" @click.stop>
+      <div class="modal-overlay" v-if="messageModal.visible" @click="closeMessageModal">
+        <div class="modal-content" @click.stop style="max-width: 24rem;">
           <div class="modal-header">
-                <button
-                >
-                </button>
-        </div>
-      </div>
+            <h3 class="modal-title" :style="{ color: messageModal.type === 'error' ? '#dc2626' : '#1f2937' }">
+              {{ messageModal.title }}
+            </h3>
+            <button class="modal-close-btn" @click="closeMessageModal">×</button>
+          </div>
           <div class="modal-body">
-              >
-                </div>
-                </div>
+            <div style="padding: 1rem 0; text-align: center; color: #4b5563; font-size: 1rem;">
+              {{ messageModal.content }}
+            </div>
 
-              <div
-                  class="collection-item"
-                  :key="collection.id"
-                  @click="confirmNavigateToCollection(collection)"
+            <div class="form-actions" style="justify-content: center; margin-top: 1.5rem;">
+              <button
+                  v-if="messageModal.type === 'confirm'"
+                  type="button"
+                  class="btn-cancel"
+                  @click="closeMessageModal"
               >
-                <div class="collection-user-info">
-                  <img :src="collection.avatar" :alt="collection.username" class="user-avatar-xs">
-                  <div class="collection-post-info">
-                    <div class="collection-username">{{ collection.username }}</div>
-                    <div class="collection-title">{{ collection.title }}</div>
-                    <div class="collection-tags">
-                  <span
-                      class="collection-tag"
-                      v-for="tag in collection.tags"
-                      :key="tag"
-                  >{{ tag }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                取消
+              </button>
+
+              <button
+                  type="button"
+                  class="btn-save"
+                  :style="{ backgroundColor: messageModal.type === 'error' ? '#dc2626' : '#2563eb', borderColor: messageModal.type === 'error' ? '#dc2626' : '#2563eb' }"
+                  @click="handleMessageConfirm"
+              >
+                {{ messageModal.confirmText || '确定' }}
+              </button>
             </div>
           </div>
         </div>
@@ -289,13 +339,19 @@
 <script>
 import request from '../utils/request';
 
+const DEFAULT_AVATAR_URL = "https://picsum.photos/200/200?random=10";
+
 export default {
   name: 'MyInfoPage',
   data() {
     return {
       // 基础个人信息
       userInfo: {
+        id: "1",
+        avatar: "",
         nickname: "加载中...",
+        phone: "暂未绑定",
+        email: "暂未绑定",
         gender: "暂未选择",
         birthday: "暂未设置",
         registerTime: "2023-05-20 09:30",
@@ -304,15 +360,10 @@ export default {
       // 社交&游戏统计数据
       userStats: {
         social: {
-          postCount: 28, // 发帖量
-          likeCount: 568, // 获赞量
-          friendCount: 126, // 好友数
-        },
-        game: {
-          gameCount: 156, // 掼蛋对局次数
-          winRate: "62.8%", // 胜率
-          winCount: 98, // 获胜次数
-          maxStreak: "8连胜" // 最长连胜
+          postCount: "获取中", // 发帖量
+          likeCount: "获取中", // 获赞量
+          commentCount: "获取中",
+          commentLikeCount: "获取中"
         }
       },
       messageModal: {
@@ -330,6 +381,9 @@ export default {
         username: '',
         phone: '',
         email: '',
+        gender: '',
+        birthday: '',
+        signature: ''
       },
       // 性别选项
       genderOptions: [
@@ -337,17 +391,8 @@ export default {
         {label: '女', value: '女'},
         {label: '保密', value: '保密'}
       ],
+      // 个人管理功能列表 - 仅保留收藏、关注、账号
       manageItems: [
-        {
-          id: 1,
-          name: "我的收藏",
-          iconPath: "M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"
-        },
-        {
-          id: 5,
-          name: "我的关注",
-          iconPath:"m9.653 16.915-.005-.003-.019-.01a20.759 20.759 0 0 1-1.162-.682 22.045 22.045 0 0 1-2.582-1.9C4.045 12.733 2 10.352 2 7.5a4.5 4.5 0 0 1 8-2.828A4.5 4.5 0 0 1 18 7.5c0 2.852-2.044 5.233-3.885 6.82a22.049 22.049 0 0 1-3.744 2.582l-.019.01-.005.003h-.002a.739.739 0 0 1-.69.001l-.002-.001Z"
-        },
         {
           id: 6,
           name: "账号管理",
@@ -358,77 +403,54 @@ export default {
       // 账号管理相关
       showAccountModal: false,
       showChangePasswordModal: false,
+      currentAccount: 'user@example.com',
+      passwordStep: 1,
+      isCodeSent: false,
+      isLoading: false,
+      verificationCode: '',
+      countdown: 0,
+      timer: null,
       passwordForm: {
         oldPassword: '',
         newPassword: '',
         confirmPassword: ''
       },
 
-      //我的关注
-      showFollowModal: false,
-      followList: [
-        {
-          id: 1,
-          nickname: "篮球飞人",
-          avatar: "https://picsum.photos/100/100?random=1"
-        },
-        {
-          id: 2,
-          nickname: "AI科技",
-          avatar: "https://picsum.photos/100/100?random=2"
-        },
-        {
-          id: 3,
-          nickname: "旅行者",
-          avatar: "https://picsum.photos/100/100?random=3"
-        },
-        {
-          id: 4,
-          nickname: "美食家",
-          avatar: "https://picsum.photos/100/100?random=4"
-        }
-      ],
-
-      // 我的收藏
-      showCollectionModal: false,
-      collectionList: [
-        {
-          id: 1,
-          username: "篮球飞人",
-          avatar: "https://picsum.photos/50/50?random=1",
-          title: "分享我的篮球技巧",
-          tags: ["篮球", "运动", "技巧"]
-        },
-        {
-          id: 2,
-          username: "AI科技",
-          avatar: "https://picsum.photos/50/50?random=2",
-          title: "最新人工智能发展趋势",
-          tags: ["科技", "AI", "趋势"]
-        },
-        {
-          id: 3,
-          username: "旅行者",
-          avatar: "https://picsum.photos/50/50?random=3",
-          title: "最美的风景在路上",
-          tags: ["旅行", "摄影", "风景"]
-        },
-        {
-          id: 4,
-          username: "美食家",
-          avatar: "https://picsum.photos/50/50?random=4",
-          title: "家常菜的创新做法",
-          tags: ["美食", "烹饪", "家常菜"]
-        },
-        {
-          id: 5,
-          username: "摄影大师",
-          avatar: "https://picsum.photos/50/50?random=5",
-          title: "夜景拍摄技巧全解析",
-          tags: ["摄影", "技巧", "夜景"]
-        }
+      // 切换账号确认
+      showSwitchAccountModal: false
 
     }
+  },
+
+  computed: {
+    // 根据生日自动计算年龄
+    userAge() {
+      if (!this.userInfo.birthday || this.userInfo.birthday === '暂未设置') return '';
+      const birthDate = new Date(this.userInfo.birthday);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      // 如果算出是负数或NaN（例如生日格式不对），返回空
+      if (isNaN(age) || age < 0) return '';
+      return `${age}岁`;
+    },
+
+    // 计算资料完整度
+    profileCompletion() {
+      const fields = ['nickname', 'phone', 'email', 'birthday', 'signature', 'avatar'];
+      let filled = 0;
+      fields.forEach(f => {
+        const val = this.userInfo[f];
+        if (val && val !== '暂未绑定' && val !== '暂未设置' && val !== '暂未选择' && val !== '') {
+          filled++;
+        }
+      });
+      return Math.round((filled / fields.length) * 100);
+    },
+
   },
 
   created() {
@@ -473,7 +495,9 @@ export default {
 
         let serverData = null;
         if (res.code !== undefined) {
+          serverData = res;
         } else if (res.data && res.data.code !== undefined) {
+          serverData = res.data;
         } else {
           serverData = {code: 200, data: res.data || res};
         }
@@ -482,6 +506,7 @@ export default {
           const data = serverData.data || {};
 
           this.userInfo.nickname = data.username || this.userInfo.nickname;
+          this.userInfo.phone = data.phone || this.userInfo.phone;
           this.userInfo.email = data.email || this.userInfo.email;
           if (data.avatar) this.userInfo.avatar = data.avatar;
           if (data.createTime) this.userInfo.registerTime = data.createTime.replace('T', ' ');
@@ -502,6 +527,7 @@ export default {
         email: this.userInfo.email,
         birthday: this.userInfo.birthday,
         signature: this.userInfo.signature,
+        gender: this.userInfo.gender
       };
       this.showEditModal = true;
     },
@@ -519,7 +545,9 @@ export default {
         if (!this.editForm.username.trim() ||
             !this.editForm.phone.trim() ||
             !this.editForm.email.trim() ||
-          alert('所有字段均不能为空，请检查输入');
+            !this.editForm.birthday ||
+            !this.editForm.signature.trim()) {
+          this.showMsg('所有字段均不能为空，请检查输入', 'error');
           return;
         }
 
@@ -532,6 +560,7 @@ export default {
           username: this.editForm.username,
           phone: this.editForm.phone,
           email: this.editForm.email,
+          avatar: this.userInfo.avatar
         };
 
         const res = await request.put('/user/info', updateBody, {
@@ -582,20 +611,108 @@ export default {
       }
     },
 
-    changeAvatar() {
+    showMsg(content, type = 'info') {
+      this.messageModal.type = type;
+      this.messageModal.content = content;
+      this.messageModal.onConfirm = null; // 普通提示不需要回调
+      this.messageModal.confirmText = '确定';
+
+      if (type === 'error') this.messageModal.title = '错误提示';
+      else if (type === 'success') this.messageModal.title = '成功';
+      else this.messageModal.title = '提示';
+
+      this.messageModal.visible = true;
     },
 
+    showConfirmDialog(content, onConfirm) {
+      this.messageModal.type = 'confirm';
+      this.messageModal.content = content;
+      this.messageModal.title = '确认操作';
+      this.messageModal.confirmText = '确认';
+      this.messageModal.onConfirm = onConfirm; // 存储回调函数
+      this.messageModal.visible = true;
+    },
+
+    handleMessageConfirm() {
+      if (this.messageModal.onConfirm) {
+        this.messageModal.onConfirm();
+      }
+      this.closeMessageModal();
+    },
+
+    closeMessageModal() {
+      this.messageModal.visible = false;
+      setTimeout(() => {
+        this.messageModal.onConfirm = null;
+      }, 300);
+    },
+
+    handleImageError(e) {
+      console.warn('头像加载失败，已自动切换为默认头像');
+      e.target.src = this.defaultAvatar;
+      e.target.onerror = null;
+    },
+
+    //button更换头像
+    changeAvatar() {
+      this.$refs.fileInput.click();
+    },
+
+    async onFileChange(e) {
       const file = e.target.files[0];
       if (!file) return;
 
+      if (file.size > 2 * 1024 * 1024) {
+        this.showMsg('头像图片大小请勿超过 2MB', 'error');
+        e.target.value = '';
         return;
       }
 
+      const formData = new FormData();
+      formData.append('avatar', file);
 
+      try {
+        const res = await request.post('/user/upload-avatar', formData, {
+          params: {userId: this.userInfo.id},
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        });
 
-        const localData = JSON.parse(localStorage.getItem('user_local_custom_data') || '{}');
-        localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
+        let serverCode, serverMsg, serverData;
 
+        if (res.code !== undefined) {
+          serverCode = res.code;
+          serverMsg = res.msg;
+          serverData = res.data;
+        } else if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverMsg = res.data.msg;
+          serverData = res.data.data;
+        } else {
+          serverCode = 200;
+          serverData = res.data || res;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          const newAvatarUrl = serverData;
+
+          this.userInfo.avatar = newAvatarUrl;
+
+          const localData = JSON.parse(localStorage.getItem('user_local_custom_data') || '{}');
+          localData.avatar = newAvatarUrl;
+          localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
+
+          this.showMsg('头像更换成功！', 'success');
+        } else {
+          this.showMsg('上传失败：' + (serverMsg || '服务器未返回错误详情'), 'error');
+        }
+      } catch (error) {
+        console.error('上传头像异常:', error);
+        this.showMsg('网络异常或上传失败，请稍后再试', 'error');
+      } finally {
+        e.target.value = '';
+      }
     },
 
     openAccountModal() {
@@ -754,6 +871,12 @@ export default {
     openChangePasswordModal() {
       this.closeAccountModal();
       this.showChangePasswordModal = true;
+      this.verificationCode = '';
+      this.passwordForm = {
+        oldPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      };
     },
 
     // 关闭更改密码模态框
@@ -766,56 +889,115 @@ export default {
       }
     },
 
-    // 确认更改密码
+    async handleSendVerifyCode() {
+      if (!this.userInfo.email || this.userInfo.email === '暂未绑定') {
+        this.showMsg('请先绑定邮箱！', 'error');
         return;
       }
+
+      this.isLoading = true;
+      try {
+        const res = await request.post('/user/send-code', {
+          email: this.userInfo.email
+        });
+
+        let code = res.code;
+        if (res.data && res.data.code !== undefined) code = res.data.code;
+
+        if (code === 200 || code === 0) {
+          this.showMsg('验证码已发送，请查收邮件', 'success');
+          this.startCountdown();
+        } else {
+          this.showMsg(res.msg || '发送失败', 'error');
+        }
+      } catch (error) {
+        console.error(error);
+        this.showMsg('网络错误，发送失败', 'error');
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    startCountdown() {
+      this.countdown = 60;
+      this.timer = setInterval(() => {
+        if (this.countdown > 0) {
+          this.countdown--;
+        } else {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }, 1000);
+    },
+
+    // 确认更改密码
+    confirmChangePassword: async function () {
+      if (!this.verificationCode || this.verificationCode.length !== 6) {
+        this.showMsg('请输入6位验证码', 'error');
+        return;
+      }
+      if (!this.passwordForm.oldPassword || !this.passwordForm.newPassword) {
+        this.showMsg('请填写完整的密码信息', 'error');
         return;
       }
       if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
+        this.showMsg('两次输入的新密码不一致', 'error');
         return;
       }
 
-      }
+      const payload = {
+        userId: this.userInfo.id,
+        email: this.userInfo.email,
+        code: this.verificationCode,
+        oldPassword: this.passwordForm.oldPassword,
+        newPassword: this.passwordForm.newPassword,
+        confirmPassword: this.passwordForm.confirmPassword
+      };
 
-        this.closeChangePasswordModal();
+      try {
+        const res = await request.post('/user/new-password', payload);
+
+        let serverCode = res.code;
+        let serverMsg = res.msg;
+        if (res.data && res.data.code !== undefined) {
+          serverCode = res.data.code;
+          serverMsg = res.data.msg;
+        }
+
+        if (serverCode === 200 || serverCode === 0) {
+          this.showMsg('密码修改成功！请重新登录', 'success');
+          this.closeChangePasswordModal();
+          this.handleLogout();
+        } else {
+          this.showMsg(serverMsg || '修改失败，请检查旧密码或验证码是否正确', 'error');
+        }
+      } catch (error) {
+        console.error('修改密码请求异常:', error);
+        this.showMsg('网络错误或服务器异常，请稍后再试', 'error');
       }
     },
 
+    // 切换账号
     switchAccount() {
+      this.closeAccountModal();
+      this.showSwitchAccountModal = true;
     },
 
-    //我的关注
-    openFollowModal() {
-      this.showFollowModal = true;
+    closeSwitchAccountModal() {
+      this.showSwitchAccountModal = false;
     },
 
-    closeFollowModal() {
-      this.showFollowModal = false;
+    handleLogout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('username');
+
+      this.showSwitchAccountModal = false;
+
+      this.$router.push({name: 'login'});
     },
 
-    confirmUnfollow(user) {
-      if (confirm(`确定要取消关注 ${user.nickname} 吗？`)) {
-        alert(`已取消关注 ${user.nickname} （静态数据模拟，列表仍存在该人）`);
-      }
-    },
-
-    // 打开我的收藏模态框
-    openCollectionModal() {
-      this.showCollectionModal = true;
-    },
-
-// 关闭我的收藏模态框
-    closeCollectionModal() {
-      this.showCollectionModal = false;
-    },
-
-// 确认跳转到收藏的帖子
-    confirmNavigateToCollection(collection) {
-      if (confirm(`确定要跳转到收藏：${collection.title} 吗？`)) {
-        alert(`正在跳转到收藏：${collection.title}（功能暂未实现）`);
-      }
-    },
-
+    //处理触发：仅保留了账号、关注、收藏
     handleManageItemClick(itemId) {
       if (itemId === 6) { // 账号管理
         this.openAccountModal();
@@ -1282,6 +1464,24 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.follow-list::-webkit-scrollbar {
+  width: 6px;
+}
+.follow-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+.follow-list::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+.follow-list::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
 }
 
 .follow-item {
@@ -1380,6 +1580,14 @@ export default {
   gap: 0.75rem;
 }
 
+.user-avatar-xs {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 0.75rem;
+}
+
 .collection-post-info {
   flex: 1;
 }
@@ -1412,6 +1620,7 @@ export default {
   font-weight: 500;
 }
 
+/* 动画控制 */
 .scale-enter-active {
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -1434,6 +1643,147 @@ export default {
 .scale-leave-from {
   opacity: 1;
   transform: scale(1);
+}
+
+.verify-tip {
+  font-size: 0.875rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+  background: #eff6ff;
+  padding: 0.5rem;
+  border-radius: 4px;
+}
+
+.verify-code-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.code-input {
+  flex: 1; /* 输入框占据剩余空间 */
+}
+
+.send-code-btn {
+  width: 7rem;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  color: #2563eb;
+  background-color: transparent;
+  border: 1px solid #2563eb;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.send-code-btn:hover {
+  background-color: #eff6ff;
+}
+
+.send-code-btn.disabled {
+  color: #9ca3af;
+  border-color: #d1d5db;
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.age-tag {
+  margin-left: 0.5rem;
+  color: #2563eb; /* 蓝色高亮 */
+  font-weight: 600;
+  font-size: 0.9em;
+  background-color: #eff6ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.completion-box {
+  width: 100%;
+  margin-top: 1.5rem; /* 与上方按钮拉开距离 */
+  padding-top: 1rem;
+  border-top: 1px dashed #e5e7eb; /* 加个虚线分割 */
+}
+
+.completion-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: #4b5563;
+  margin-bottom: 0.5rem;
+}
+
+.completion-num {
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.progress-bg {
+  width: 100%;
+  height: 0.5rem; /* 8px高度 */
+  background-color: #e5e7eb;
+  border-radius: 9999px; /* 圆角 */
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background-color: #10b981; /* 绿色代表健康/完成，也可以用 #2563eb 蓝色 */
+  border-radius: 9999px;
+  transition: width 0.5s ease-in-out; /* 宽度变化的动画 */
+}
+
+.completion-tip {
+  font-size: 0.75rem; /* 12px */
+  color: #9ca3af;
+  margin-top: 0.5rem;
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* 搜索框 */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+  color: #6b7280;
+  display: flex; /* 修复图标垂直居中 */
+  transition: all 0.2s;
+}
+
+.icon-btn:hover, .icon-btn:active {
+  background-color: #f3f4f6;
+  color: #2563eb; /* 悬停变蓝 */
+}
+
+.search-bar-box {
+  margin-bottom: 1rem;
+  animation: slideDown 0.2s ease-out;
+}
+
+.search-input {
+  width: 100%;
+  border-color: #2563eb; /* 搜索框默认高亮一点边框 */
+  background-color: #f8fafc;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.empty-tip {
+  text-align: center;
+  color: #9ca3af;
+  padding: 2rem 0;
+  font-size: 0.875rem;
 }
 
 </style>
