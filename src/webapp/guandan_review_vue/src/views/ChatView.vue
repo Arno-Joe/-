@@ -209,7 +209,7 @@ const router = useRouter()
 // 响应式数据
 const userAvatar = ref('')
 const userName = ref('')
-const modelAvatar = ref('https://cube.elemecdn.com/9/c2/f0ee8a3c7c9638a5494058f5061ecbpng.png')
+const modelAvatar = ref(import.meta.env.VITE_AI_AVATAR_URL)
 const chatList = ref([])
 const currentChat = ref(null)
 const inputContent = ref('')

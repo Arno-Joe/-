@@ -39,10 +39,6 @@
               <span class="info-value">{{ userInfo.nickname }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">性别：</span>
-              <span class="info-value">{{ userInfo.gender }}</span>
-            </div>
-            <div class="info-item">
               <span class="info-label">手机号：</span>
               <span class="info-value">{{ userInfo.phone }}</span>
             </div>
@@ -51,19 +47,8 @@
               <span class="info-value">{{ userInfo.email }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">生日：</span>
-              <span class="info-value">
-                {{ userInfo.birthday }}
-                <span v-if="userAge" class="age-tag">({{ userAge }})</span>
-              </span>
-            </div>
-            <div class="info-item">
               <span class="info-label">注册时间：</span>
               <span class="info-value">{{ userInfo.registerTime }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">个性签名：</span>
-              <span class="info-value">{{ userInfo.signature }}</span>
             </div>
           </div>
         </div>
@@ -132,32 +117,6 @@
               <div class="form-group">
                 <label class="form-label">邮箱</label>
                 <input type="email" class="form-input" v-model="editForm.email" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">性别</label>
-                <div class="radio-group">
-                  <label
-                      class="radio-item"
-                      v-for="option in genderOptions"
-                      :key="option.value"
-                  >
-                    <input
-                        type="radio"
-                        name="gender"
-                        :value="option.value"
-                        v-model="editForm.gender"
-                    >
-                    <span>{{ option.label }}</span>
-                  </label>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label">生日</label>
-                <input type="date" class="form-input" v-model="editForm.birthday" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">个人签名</label>
-                <textarea class="form-textarea" v-model="editForm.signature" rows="2"></textarea>
               </div>
 
               <div class="form-actions">
@@ -352,16 +311,13 @@ export default {
         nickname: "加载中...",
         phone: "暂未绑定",
         email: "暂未绑定",
-        gender: "暂未选择",
-        birthday: "暂未设置",
         registerTime: "2023-05-20 09:30",
-        signature: "快来发表自己的宣言吧！"
       },
       // 社交&游戏统计数据
       userStats: {
         social: {
-          postCount: "获取中", // 发帖量
-          likeCount: "获取中", // 获赞量
+          postCount: "获取中",
+          likeCount: "获取中",
           commentCount: "获取中",
           commentLikeCount: "获取中"
         }
@@ -381,16 +337,7 @@ export default {
         username: '',
         phone: '',
         email: '',
-        gender: '',
-        birthday: '',
-        signature: ''
       },
-      // 性别选项
-      genderOptions: [
-        {label: '男', value: '男'},
-        {label: '女', value: '女'},
-        {label: '保密', value: '保密'}
-      ],
       // 个人管理功能列表 - 仅保留收藏、关注、账号
       manageItems: [
         {
@@ -403,7 +350,7 @@ export default {
       // 账号管理相关
       showAccountModal: false,
       showChangePasswordModal: false,
-      currentAccount: 'user@example.com',
+      currentAccount: localStorage.getItem('username') || {},
       passwordStep: 1,
       isCodeSent: false,
       isLoading: false,
@@ -423,7 +370,7 @@ export default {
   },
 
   computed: {
-    // 根据生日自动计算年龄
+    /*
     userAge() {
       if (!this.userInfo.birthday || this.userInfo.birthday === '暂未设置') return '';
       const birthDate = new Date(this.userInfo.birthday);
@@ -437,10 +384,11 @@ export default {
       if (isNaN(age) || age < 0) return '';
       return `${age}岁`;
     },
+    */
 
     // 计算资料完整度
     profileCompletion() {
-      const fields = ['nickname', 'phone', 'email', 'birthday', 'signature', 'avatar'];
+      const fields = ['nickname', 'phone', 'email', 'avatar'];
       let filled = 0;
       fields.forEach(f => {
         const val = this.userInfo[f];
@@ -454,15 +402,6 @@ export default {
   },
 
   created() {
-    // 读取本地个性化配置（性别、生日、签名）
-    const localData = localStorage.getItem('user_local_custom_data');
-    if (localData) {
-      const parsed = JSON.parse(localData);
-      if (parsed.birthday) this.userInfo.birthday = parsed.birthday;
-      if (parsed.signature) this.userInfo.signature = parsed.signature;
-      if (parsed.gender) this.userInfo.gender = parsed.gender;
-    }
-
     // 获取服务器核心数据
     this.fetchUserInfo();
   },
@@ -525,9 +464,6 @@ export default {
         username: this.userInfo.nickname,
         phone: this.userInfo.phone,
         email: this.userInfo.email,
-        birthday: this.userInfo.birthday,
-        signature: this.userInfo.signature,
-        gender: this.userInfo.gender
       };
       this.showEditModal = true;
     },
@@ -544,9 +480,8 @@ export default {
 
         if (!this.editForm.username.trim() ||
             !this.editForm.phone.trim() ||
-            !this.editForm.email.trim() ||
-            !this.editForm.birthday ||
-            !this.editForm.signature.trim()) {
+            !this.editForm.email.trim()
+            ) {
           this.showMsg('所有字段均不能为空，请检查输入', 'error');
           return;
         }
@@ -583,17 +518,6 @@ export default {
           this.userInfo.nickname = this.editForm.username;
           this.userInfo.phone = this.editForm.phone;
           this.userInfo.email = this.editForm.email;
-
-          this.userInfo.birthday = this.editForm.birthday;
-          this.userInfo.signature = this.editForm.signature;
-          this.userInfo.gender = this.editForm.gender;
-
-          const localData = JSON.parse(localStorage.getItem('user_local_custom_data') || '{}');
-          localData.birthday = this.editForm.birthday;
-          localData.signature = this.editForm.signature;
-          localData.gender = this.editForm.gender;
-
-          localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
 
           this.showMsg('修改成功！', 'success');
           this.showEditModal = false;

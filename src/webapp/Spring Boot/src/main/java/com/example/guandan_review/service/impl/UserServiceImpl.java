@@ -134,6 +134,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         }
 
+        if (userInfo.getPhone() != null && !userInfo.getPhone().equals(existingUser.getPhone())) {
+            User phoneUser = userMapper.findByPhone(userInfo.getPhone());
+            if (phoneUser != null && !phoneUser.getId().equals(userId)) {
+                operationLogService.recordOperationLog(userId, null, "UPDATE", "用户信息更新，手机号已存在", "未知", OperationResult.FAIL);
+                return CommonResp.fail("手机号已被其他用户使用");
+            }
+        }
+
         User updateUser = new User();
         updateUser.setId(userId);
         if (userInfo.getUsername() != null) {
