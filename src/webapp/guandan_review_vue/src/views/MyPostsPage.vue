@@ -20,6 +20,8 @@
       <!-- 帖子列表 -->
       <div class="posts-list" v-if="posts.length > 0">
         <div v-for="post in posts" :key="post.id" class="post-card">
+
+          <div @click="goToPostDetail(post.id)" class="post-clickable-area">
           <!-- 帖子头部 -->
           <div class="post-header">
             <div class="post-author">
@@ -36,9 +38,9 @@
           </div>
 
           <!-- 帖子标题 -->
-          <router-link :to="`/post/${post.id}`" class="post-title-link">
+          <div class="post-title-link" >
             <h2 class="post-title">{{ post.title }}</h2>
-          </router-link>
+          </div>
 
           <!-- 帖子内容预览 -->
           <div class="post-content">
@@ -56,6 +58,7 @@
                   :key="index"
                   class="post-image-item"
                   @click="previewPostImage(post.id, index)"
+                  @click.stop
               >
                 <img
                     :src="getPostImagePreview(attachment)"
@@ -75,9 +78,13 @@
                   v-for="tag in postTags[post.id]"
                   :key="tag.tagName"
                   class="post-category"
+                  @click="goToSearchPage(tag.tagName)"
+                  @click.stop
               >
                 {{ tag.tagName }}
               </span>
+          </div>
+
           </div>
 
           <!-- 帖子互动区 -->
@@ -106,11 +113,24 @@
             </div>
 
             <!-- 删除帖子图标（静态） -->
-            <div class="delete-icon-container">
+            <div class="delete-icon-container"
+                 @click="handleDeletePost(post.id)"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" class="delete-icon" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
               </svg>
             </div>
+
+            <!-- 更新帖子图标 -->
+            <div class="update-icon-container"
+                 @click="handleUpdatePost(post)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="update-icon" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M5.433 13.917l1.262-3.155A4 4 0 017.58 9.42l6.92-6.918a2.121 2.121 0 013 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 01-.65-.65z" />
+                <path d="M3.5 5.75a.75.75 0 01.75-.75h.5a.75.75 0 01.75.75v.5a.75.75 0 01-.75.75h-.5a.75.75 0 01-.75-.75v-.5z" />
+              </svg>
+            </div>
+
           </div>
         </div>
       </div>
@@ -331,6 +351,157 @@
       </div>
     </div>
 
+    <!-- 更新帖子 -->
+
+    <div
+        class="modal-overlay"
+        v-if="showUpdateModal"
+        @click="closeUpdateModal"
+    >
+      <div class="modal-content" @click.stop>
+        <div class="modal-header">
+          <h3 class="modal-title">编辑帖子</h3>
+          <button class="modal-close-btn" @click="closeUpdateModal">×</button>
+        </div>
+        <div class="modal-body">
+          <form class="edit-form">
+            <!-- 标题 -->
+            <div class="form-group">
+              <label class="form-label">你的标题</label>
+              <input
+                  type="text"
+                  class="form-input"
+                  v-model="postedTitle"
+                  placeholder="请输入标题"
+              />
+            </div>
+
+            <label class="form-label">热门标签</label>
+
+            <div class="radio-group">
+              <label
+                  v-for="option in hotTagOptions"
+                  :key="option.id"
+                  class="radio-item tooltip-container"
+              >
+                <input
+                    type="checkbox"
+                    v-model="postedTags"
+                    :value="option.tagName"
+                />
+                <span>{{ option.tagName}}</span>
+                <span class="tooltip-text" v-if="option.description">
+                  {{ option.description }}
+                </span>
+              </label>
+            </div>
+
+            <label class="form-label">选择tag</label>
+
+            <div class="radio-group">
+              <label
+                  v-for="option in myTagOptions"
+                  :key="option.id"
+                  class="radio-item tooltip-container"
+              >
+                <input
+                    type="checkbox"
+                    v-model="postedTags"
+                    :value="option.tagName"
+                />
+                <span>{{ option.tagName}}</span>
+                <span class="tooltip-text" v-if="option.description">
+                  {{ option.description }}
+                </span>
+              </label>
+              <button
+                  class="add-tag-btn"
+                  type="button"
+                  @click="openCreateTagModal"
+              >
+                + 添加标签
+              </button>
+            </div>
+
+            <!-- 内容 -->
+            <div class="form-group">
+              <label class="form-label">你的内容</label>
+              <textarea
+                  class="form-textarea"
+                  v-model="postedContent"
+                  placeholder="试试输入点什么"
+                  rows="3"
+              ></textarea>
+            </div>
+
+              <!-- 修改更新模态框中的图片上传部分 -->
+              <div class="image-upload-section">
+                <label class="form-label">帖子图片</label>
+
+                <!-- 图片上传按钮 -->
+                <div class="image-upload-area" @click="triggerImageUploadForUpdate">
+                  <div class="upload-placeholder" v-if="postedImages.length === 0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="upload-icon" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="upload-text">点击上传图片</span>
+                    <span class="upload-hint">支持 JPG、PNG 格式，单张不超过 5MB</span>
+                  </div>
+                  <div class="upload-count" v-else>
+                    <span>已上传 {{ postedImages.length }} 张图片</span>
+                    <button type="button" class="add-more-btn" @click.stop="triggerImageUploadForUpdate">
+                      继续添加
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 图片预览区 -->
+                <div class="image-preview-grid" v-if="postedImages.length > 0">
+                  <div
+                      v-for="(image, index) in postedImages"
+                      :key="index"
+                      class="image-preview-item"
+                  >
+                    <div class="image-preview">
+                      <img
+                          :src="getImagePreview(image)"
+                          alt="图片预览"
+                          class="preview-image"
+                          @click="previewLargeImage(index)"
+                      />
+                      <button
+                          type="button"
+                          class="remove-image-btn"
+                          @click="removeImageForUpdate(index)"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="remove-icon" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                      </button>
+                      <span v-if="image.isExisting" class="existing-badge">已存在</span>
+                    </div>
+                    <div class="image-name" :title="image.name">
+                      {{ truncateFileName(image.name) }}
+                    </div>
+                    <div class="image-size">
+                      {{ formatFileSize(image.size) }}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 按钮组 -->
+                <div class="form-actions">
+                  <button type="button" class="btn-cancel" @click="closeUpdateModal">取消</button>
+                  <button type="button" class="btn-save" @click="handlePostedUpdate(updatingPost)">保存</button>
+                </div>
+              </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+
+
     <!-- 创建标签模态框 -->
     <div
         class="modal-overlay"
@@ -392,15 +563,22 @@ export default {
       total: 0,
       pages: 0,
       loading: false,
-      postTags: {},
+      postTags: [],
       forumLiked: {},
       forumPostsAttachments: {},
       showCreateModal: false,
       showCreateTagModal: false,
+      showUpdateModal: false,
       postTitle: '',
       postContent: '',
       postTagsForm: [], // 注意：这里重命名了，避免与上面的postTags冲突
       postImages: [], // 存储上传的图片文件
+      updatingPost: null,
+      postedTitle: '',
+      postedContent: '',
+      postedTags: [],
+      postedImages: [],
+      originalImageIds: [],
       imagePreviews: [], // 存储图片预览的URL
       uploading: false,
       maxImageSize: 5 * 1024 * 1024, // 5MB
@@ -436,7 +614,9 @@ export default {
   },
 
   mounted() {
-    this.fetchMyPosts();
+    const savedCurrent = localStorage.getItem('myCurrent');
+    const initialCurrent = savedCurrent ? parseInt(savedCurrent) : 1;
+    this.fetchMyPosts(initialCurrent);
   },
 
   methods: {
@@ -446,6 +626,7 @@ export default {
     },
 
     goBack() {
+      localStorage.removeItem('myCurrent');
       this.$router.push({name:'postPage'});
     },
 
@@ -490,12 +671,30 @@ export default {
       }
     },
 
+    goToPostDetail(postId) {
+      localStorage.setItem('myCurrent', this.current)
+      this.$router.push(`/post/${postId}`);
+    },
+
     // 截断内容，添加省略号
     truncateContent(content) {
       if (!content) return '';
       const maxLength = 150;
       if (content.length <= maxLength) return content;
       return content.substring(0, maxLength) + '...';
+    },
+
+    goToSearchPage(tag){
+      localStorage.setItem('myCurrent', this.current)
+      const query = [tag]
+      this.$router.push({
+
+        name: 'SearchResult',
+        path: '/search',
+        query: {
+          tags: query
+        }
+      })
     },
 
     // 获取帖子图片预览
@@ -672,7 +871,7 @@ export default {
     },
 
     // 获取我的帖子
-    async fetchMyPosts() {
+    async fetchMyPosts(initialCurrent) {
       const userId = localStorage.getItem('userId');
       if (!userId) {
         console.error('用户未登录');
@@ -685,8 +884,10 @@ export default {
       try {
         await this.fetchUserInfo(userId);
 
+
+
         const params = {
-          current: this.current,
+          current: initialCurrent,
           size: this.size,
           userId: userId,
           keyword: '',
@@ -830,20 +1031,133 @@ export default {
     handlePageChange(page) {
       if (page < 1 || page > this.pages) return;
       this.current = page;
-      this.fetchMyPosts();
+      this.fetchMyPosts(this.current);
     },
 
     handlePagePrevious() {
       if (this.current > 1) {
         this.current = this.current - 1;
-        this.fetchMyPosts();
+        this.fetchMyPosts(this.current);
       }
     },
 
     handlePageNext() {
       if (this.current < this.pages) {
         this.current = this.current + 1;
-        this.fetchMyPosts();
+        this.fetchMyPosts(this.current);
+      }
+    },
+
+    openUpdateModal() {
+      this.showUpdateModal = true;
+    },
+
+    // 清理更新模态框中的预览URL
+    cleanupUpdateImagePreviews() {
+      this.postedImages.forEach(image => {
+        if (image.previewUrl) {
+          URL.revokeObjectURL(image.previewUrl);
+        }
+      });
+    },
+
+// 修改closeUpdateModal方法
+    closeUpdateModal() {
+      this.showUpdateModal = false;
+      this.cleanupUpdateImagePreviews();
+      this.updatingPost=null;
+      this.postedImages = [];
+      this.postedTitle = '';
+      this.postedContent = '';
+      this.postedTags = [];
+      this.postIdToUpdate = null;
+      this.originalImageIds = [];
+      this.imagesToDelete = [];
+    },
+
+    async handlePostedUpdate(post) {
+
+      try{
+
+        const postId = post.id
+        const update = {
+          id: postId,
+          title: this.postedTitle,
+          content: this.postedContent,
+          tags: this.postedTags
+        };
+
+
+        if (this.postedImages.length > 0) {
+          try{
+            console.log("forumPostsAttachments:"+this.forumPostsAttachments[postId])
+
+
+            try{
+              if(this.forumPostsAttachments[postId]){
+                for (const attachment of this.forumPostsAttachments[postId]) {
+                  const uploadUrl = `/api/forum/attachment/${attachment.id}`
+                  const imageResponse = await request.delete(uploadUrl)
+                }
+              }
+            }catch ( error){
+              console.error("删除图片失败:", error)
+            }
+
+
+
+              console.log("开始上传图片，数量:", this.postedImages.length)
+              this.uploading = true
+
+              try {
+                const formData = new FormData()
+                this.postedImages.forEach((image, index) => {
+                  const file = image.file || image
+                  if (file) {
+                    formData.append('files', file)
+                  }
+                })
+
+                console.log("FormData创建完成，准备上传...")
+                const uploadUrl = `/api/forum/attachments/${postId}`
+                console.log("上传URL:", uploadUrl)
+
+                const imageResponse = await request.post(uploadUrl, formData, {
+                  headers: {
+                    'Content-Type': 'multipart/form-data'
+                  }
+                })
+
+                if (imageResponse.code !== 200) {
+                  console.error("图片上传失败:", imageResponse.data)
+                }
+
+                if (imageResponse && imageResponse.code === 200) {
+                  console.log('所有图片上传成功')
+                } else {
+                  console.warn('图片上传可能存在问题:', imageResponse)
+                }
+
+              } catch (uploadError) {
+                console.error('图片上传失败:', uploadError)
+                alert('帖子发布成功，但部分图片上传失败')
+              } finally {
+                this.uploading = false
+              }
+
+          }catch (error){
+            console.error('图片删除失败:', error);
+          }
+
+        }
+
+        const response = await request.put('/api/forum/post', update);
+        if(response.code === 200){
+          this.closeUpdateModal()
+          await this.fetchMyPosts(this.current)
+        }
+      }catch ( error){
+        console.error('帖子更新失败:', error);
       }
     },
 
@@ -1077,6 +1391,117 @@ export default {
       return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
     },
 
+
+    // 为更新模态框触发图片上传
+    triggerImageUploadForUpdate() {
+      if (this.postedImages.length >= this.maxImageCount) {
+        alert(`最多只能上传 ${this.maxImageCount} 张图片`);
+        return;
+      }
+
+      // 创建临时的文件输入元素
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.multiple = true;
+      input.style.display = 'none';
+
+      input.onchange = (event) => {
+        this.handleImageUploadForUpdate(event);
+        document.body.removeChild(input);
+      };
+
+      document.body.appendChild(input);
+      input.click();
+    },
+
+// 处理更新模态框的图片上传
+    async handleImageUploadForUpdate(event) {
+      const files = Array.from(event.target.files);
+      if (files.length === 0) return;
+
+      const totalCount = this.postedImages.length + files.length;
+      if (totalCount > this.maxImageCount) {
+        alert(`最多只能上传 ${this.maxImageCount} 张图片`);
+        return;
+      }
+
+      const validFiles = [];
+      const errors = [];
+
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) {
+          errors.push(`${file.name} 不是图片文件`);
+          continue;
+        }
+
+        if (file.size > this.maxImageSize) {
+          errors.push(`${file.name} 超过 5MB 限制`);
+          continue;
+        }
+
+        validFiles.push(file);
+      }
+
+      if (errors.length > 0) {
+        alert(errors.join('\n'));
+      }
+
+      if (validFiles.length === 0) return;
+
+      const newTotalSize = this.postedImages.reduce((sum, img) => sum + img.size, 0) +
+          validFiles.reduce((sum, img) => sum + img.size, 0);
+
+      if (newTotalSize > this.maxTotalSize) {
+        alert(`总大小不能超过 20MB`);
+        return;
+      }
+
+      this.uploading = true;
+
+      try {
+        for (const file of validFiles) {
+          const previewUrl = URL.createObjectURL(file);
+          const imageInfo = {
+            file: file,
+            previewUrl: previewUrl,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            isExisting: false, // 标记为新上传的图片
+            id: null // 新图片没有ID
+          };
+
+          this.postedImages.push(imageInfo);
+        }
+      } catch (error) {
+        console.error('图片上传失败:', error);
+        alert('部分图片上传失败，请重试');
+      } finally {
+        this.uploading = false;
+      }
+    },
+
+// 移除更新模态框中的图片
+    removeImageForUpdate(index) {
+      const image = this.postedImages[index];
+
+      // 清理预览URL
+      if (image.previewUrl) {
+        URL.revokeObjectURL(image.previewUrl);
+      }
+
+      // 如果是已有图片，需要记录要删除的图片ID
+      if (image.isExisting && image.id) {
+        if (!this.imagesToDelete) {
+          this.imagesToDelete = [];
+        }
+        this.imagesToDelete.push(image.id);
+      }
+
+      this.postedImages.splice(index, 1);
+    },
+
     // 获取创建的标签
     async getCreatedTags() {
       try {
@@ -1203,7 +1628,7 @@ export default {
         }
 
         // 3. 发布成功后重新加载帖子列表
-        await this.fetchMyPosts()
+        await this.fetchMyPosts(this.current)
 
         // 4. 显示成功提示
         alert('发布成功！')
@@ -1230,7 +1655,180 @@ export default {
       }
 
 
-    }
+    },
+
+    async handlePostUpdate() {
+      if (!this.postIdToUpdate) return;
+
+      const updateData = {
+        id: this.postIdToUpdate,
+        title: this.postedTitle,
+        content: this.postedContent,
+        tags: this.postedTags
+      };
+
+      try {
+        // 1. 先删除标记要删除的已有图片
+        if (this.imagesToDelete && this.imagesToDelete.length > 0) {
+          for (const imageId of this.imagesToDelete) {
+            try {
+              await request.delete(`/api/forum/attachment/${imageId}`);
+            } catch (error) {
+              console.error(`删除图片 ${imageId} 失败:`, error);
+            }
+          }
+        }
+
+        // 2. 更新帖子信息
+        const response = await request.put('/api/forum/post', updateData);
+
+        if (response.code !== 200) {
+          throw new Error('更新帖子失败');
+        }
+
+        // 3. 上传新图片
+        const newImages = this.postedImages.filter(img => !img.isExisting);
+        if (newImages.length > 0) {
+          const formData = new FormData();
+          newImages.forEach((image, index) => {
+            const file = image.file;
+            if (file) {
+              formData.append('files', file);
+            }
+          });
+
+          const uploadUrl = `/api/forum/attachments/${this.postIdToUpdate}`;
+          await request.post(uploadUrl, formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data'
+            }
+          });
+        }
+
+        alert('更新成功');
+        this.closeUpdateModal();
+        await this.fetchMyPosts(this.current);
+
+      } catch (error) {
+        console.error('更新帖子失败:', error);
+        alert('更新失败，请重试');
+      }
+    },
+
+    async handleDeletePost(postId){
+      try{
+        const response = await request.delete(`/api/forum/post/${postId}`)
+        if (response.code === 200) {
+          alert('删除成功')
+          await this.fetchMyPosts(this.current)
+        }
+      }catch (error){
+        console.error('删除帖子失败:', error)
+      }
+    },
+
+    // 获取帖子附件
+    async getPostedAttachments(postId) {
+      try {
+        const response = await request.get(`/api/forum/attachments/post/${postId}`);
+        if (response.code === 200 && response.data !== null) {
+          const attachments = [];
+
+          for (const attachment of response.data) {
+            // 获取文件的二进制数据
+            const fileBlob = await this.getPostAttachmentsById(attachment.id);
+            if (fileBlob) {
+              // 创建预览URL
+              const previewUrl = URL.createObjectURL(fileBlob);
+
+              // 创建一个File对象，保持与上传时一致的数据结构
+              const file = new File(
+                  [fileBlob],
+                  `existing_image_${attachment.id}.${this.getFileExtension(attachment.fileName)}`,
+                  { type: fileBlob.type }
+              );
+
+              attachments.push({
+                id: attachment.id,
+                file: file,  // File对象，与上传时的结构一致
+                previewUrl: previewUrl,
+                name: attachment.fileName || `attachment_${attachment.id}`,
+                size: fileBlob.size,
+                type: fileBlob.type,
+                isExisting: true  // 标记为已有图片
+              });
+            }
+          }
+
+          if (attachments.length > 0) {
+            return attachments;
+          }
+        }
+        console.log(postId + ': 帖子无附件');
+        return [];
+      } catch (error) {
+        console.error('获取帖子附件失败:', error);
+        return [];
+      }
+    },
+
+// 辅助方法：根据文件名获取文件扩展名
+    getFileExtension(filename) {
+      if (!filename) return 'jpg';
+      const parts = filename.split('.');
+      return parts.length > 1 ? parts.pop() : 'jpg';
+    },
+
+
+
+    async handleUpdatePost(post) {
+      const postId =post.id
+      if (post) {
+        // 重置更新相关的数据
+        this.updatingPost= post;
+        this.postedTitle = post.title;
+        this.postedContent = post.content;
+        this.postedImages = []; // 清空已有图片
+        this.originalImageIds = []; // 存储原始图片ID，用于后续更新时删除
+
+        try {
+          // 获取帖子标签
+          const tags = await this.getPostTags(postId);
+          this.postedTags = tags.map(tag => tag.tagName);
+
+          // 获取帖子图片
+          const attachments = await this.getPostedAttachments(postId);
+
+          if (attachments.length > 0) {
+            // 记录原始图片ID
+            this.originalImageIds = attachments.map(att => att.id);
+
+            // 转换为与新建时相同的结构
+            attachments.forEach(attachment => {
+              // 创建与新建帖子时一致的图片对象
+              const imageInfo = {
+                file: attachment.file, // 使用获取到的File对象
+                previewUrl: attachment.previewUrl,
+                name: attachment.name,
+                size: attachment.size,
+                type: attachment.type,
+                isExisting: true, // 标记为已有图片
+                id: attachment.id // 保存原始ID，用于后续识别
+              };
+
+              this.postedImages.push(imageInfo);
+            });
+          }
+
+          this.postIdToUpdate = postId; // 保存要更新的帖子ID
+          this.openUpdateModal();
+        } catch (error) {
+          console.error('获取帖子详情失败:', error);
+          alert('获取帖子信息失败');
+        }
+      }
+    },
+
   }
 }
 </script>
@@ -1379,6 +1977,11 @@ export default {
   border-color: #93c5fd;
 }
 
+.post-clickable-area {
+  cursor: pointer;
+  padding: 0 0 15px 0; /* 为互动区保留空间 */
+}
+
 /* 帖子头部布局 */
 .post-header {
   display: flex;
@@ -1521,6 +2124,11 @@ export default {
   font-weight: 500;
 }
 
+.post-category:hover {
+  background-color: #4f46e5 !important;
+  color: white !important;
+}
+
 /* 帖子互动区 */
 .post-interaction {
   display: flex;
@@ -1568,6 +2176,28 @@ export default {
 
 .interact-count {
   font-size: 0.875rem;
+}
+
+/* 更新图标容器 */
+.update-icon-container {
+  margin-left: 10px; /* 与前面元素的间距 */
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.update-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #9ca3af;
+  transition: color 0.2s ease;
+}
+
+.update-icon-container:hover .update-icon {
+  color: #f59e0b; /* 橙色，表示编辑/更新 */
 }
 
 /* 删除图标容器 */
@@ -1930,6 +2560,17 @@ export default {
   width: 0.875rem;
   height: 0.875rem;
   color: white;
+}
+
+.existing-badge {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  background: rgba(37, 99, 235, 0.9);
+  color: white;
+  font-size: 0.6rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.2rem;
 }
 
 .image-name {

@@ -7,6 +7,7 @@ import com.example.guandan_review.dto.*;
 import com.example.guandan_review.dto.postDTO.*;
 import com.example.guandan_review.entity.*;
 import com.example.guandan_review.enums.OperationResult;
+import com.example.guandan_review.enums.UserRole;
 import com.example.guandan_review.mapper.*;
 import com.example.guandan_review.service.OperationLogService;
 import com.example.guandan_review.service.PostService;
@@ -45,6 +46,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
 
     @Autowired
     private OperationLogService operationLogService;
+
+    @Autowired
+    private UserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -189,6 +193,28 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
     }
 
     @Override
+    public CommonResp<Integer> getPostCount(Long userId){
+        if (userId == null) {
+            return CommonResp.fail("用户ID不能为空");
+        }
+        return CommonResp.success(postMapper.countByUserId(userId));
+    }
+
+    @Override
+    public CommonResp<Integer> getPostLikeCount(Long userId) {
+        if (userId == null) {
+            return CommonResp.fail("用户ID不能为空");
+        }
+        try {
+            int totalLikeCount = postMapper.getTotalLikeCountByUserId(userId);
+            return CommonResp.success(totalLikeCount);
+        } catch (Exception e) {
+            return CommonResp.fail("获取用户总获赞量失败：" + e.getMessage());
+        }
+    }
+
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public CommonResp<Void> deletePost(Long postId, Long userId) {
         try {
@@ -197,14 +223,13 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
                 return CommonResp.fail("帖子不存在");
             }
 
-            if (!post.getUserId().equals(userId)) {
+            if (!post.getUserId().equals(userId) || userMapper.selectById(userId).getRole().equals(UserRole.ADMIN)) {
                 return CommonResp.fail("没有权限删除此帖子");
             }
 
             List<Tag> tags = tagMapper.selectByPostId(postId);
 
-            post.setIsDeleted(1);
-            postMapper.updateById(post);
+            postMapper.deleteById(postId);
 
             postAttachmentMapper.deleteByPostId(postId);
             postTagMapper.deleteByPostId(postId);

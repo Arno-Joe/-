@@ -8,23 +8,19 @@
           <span class="player-name">对家</span>
           <span class="card-count">{{ getHandCount('opposite') }}张</span>
         </div>
-        <!-- 对家的手牌 -->
         <div class="my-hand hand-container horizontal">
-          <div v-if="opposite.length === 0" class="empty-hand">
-            手牌为空
-          </div>
-          <div v-else class="other-player-hand hand-scrollable">
-            <div
-                v-for="(card, index) in opposite"
-                :key="index"
-                @click="toggleCard(index , 'opposite')"
-                :class="[
-                'hand-card',
-                getCardClass(card),
-                selectedCards.has(index) && currentPlayer === 'opposite' ? 'selected' : ''
-              ]"
-            >
-              {{ card.displayText || card.rank }}
+          <div v-if="opposite.length === 0" class="empty-hand">手牌为空</div>
+          <div v-else class="hand-cards-grouped-horizontal align-top">
+            <div v-for="(group, gIndex) in groupedOpposite" :key="gIndex" class="card-column">
+              <div
+                  v-for="(item, cIndex) in group"
+                  :key="item.originalIndex"
+                  @click="toggleCard(item.originalIndex, 'opposite')"
+                  :class="['hand-card-stacked-vertical', getCardClass(item), selectedCards.has(item.originalIndex) && currentPlayer === 'opposite' ? 'selected' : '']"
+                  :style="{ zIndex: cIndex }"
+              >
+                {{ item.displayText || item.rank }}
+              </div>
             </div>
           </div>
         </div>
@@ -36,23 +32,19 @@
           <span class="player-name">上家</span>
           <span class="card-count">{{ getHandCount('previous') }}张</span>
         </div>
-        <!-- 上家的手牌 -->
         <div class="my-hand hand-container vertical">
-          <div v-if="previous.length === 0" class="empty-hand">
-            手牌为空
-          </div>
-          <div v-else class="other-player-hand hand-scrollable-vertical">
-            <div
-                v-for="(card, index) in previous"
-                :key="index"
-                @click="toggleCard(index , 'previous')"
-                :class="[
-          'hand-card',
-          getCardClass(card),
-          selectedCards.has(index) && currentPlayer === 'previous'? 'selected' : ''
-        ]"
-            >
-              {{ card.displayText || card.rank }}
+          <div v-if="previous.length === 0" class="empty-hand">手牌为空</div>
+          <div v-else class="hand-cards-grouped-vertical">
+            <div v-for="(group, gIndex) in groupedPrevious" :key="gIndex" class="card-row" :style="{ zIndex: gIndex }">
+              <div
+                  v-for="(item, cIndex) in group"
+                  :key="item.originalIndex"
+                  @click="toggleCard(item.originalIndex, 'previous')"
+                  :class="['hand-card-stacked-horizontal', getCardClass(item), selectedCards.has(item.originalIndex) && currentPlayer === 'previous' ? 'selected' : '']"
+                  :style="{ zIndex: cIndex }"
+              >
+                {{ item.displayText || item.rank }}
+              </div>
             </div>
           </div>
         </div>
@@ -83,28 +75,29 @@
               <div class="action-buttons">
                 <button
                     @click="playCards"
-                    :disabled="selectedCards.size === 0 || !isRightType "
+                    :disabled="selectedCards.size === 0 || !isRightType || isGameOver"
                     :class="[
-              'btn-play',
-              selectedCards.size > 0 && isRightType ? 'enabled' : 'disabled'
-            ]"
+                      'btn-play',
+                      (selectedCards.size > 0 && isRightType && !isGameOver) ? 'enabled' : 'disabled'
+                    ]"
                 >
                   出牌
                 </button>
 
                 <button
                     @click="passTurn"
-                    class="btn-pass"
+                    :disabled="!canPass || isGameOver"
+                    :class="[
+                      'btn-pass',
+                      (!canPass || isGameOver) ? 'disabled' : ''
+                    ]"
                 >
                   过牌
                 </button>
 
                 <button
                     @click="generateTrainingData"
-                    :class="[
-              'btn-data',
-              currentPlayer === 'me' ? 'enabled' : 'disabled'
-            ]"
+                    class="btn-data enabled"
                 >
                   完成对局
                 </button>
@@ -136,23 +129,19 @@
           <span class="player-name">下家</span>
           <span class="card-count">{{ getHandCount('next') }}张</span>
         </div>
-        <!-- 下家的手牌 -->
         <div class="my-hand hand-container vertical">
-          <div v-if="next.length === 0" class="empty-hand">
-            手牌为空
-          </div>
-          <div v-else class="other-player-hand hand-scrollable-vertical">
-            <div
-                v-for="(card, index) in next"
-                :key="index"
-                @click="toggleCard(index , 'next')"
-                :class="[
-          'hand-card',
-          getCardClass(card),
-          selectedCards.has(index) && currentPlayer === 'next' ? 'selected' : ''
-        ]"
-            >
-              {{ card.displayText || card.rank }}
+          <div v-if="next.length === 0" class="empty-hand">手牌为空</div>
+          <div v-else class="hand-cards-grouped-vertical">
+            <div v-for="(group, gIndex) in groupedNext" :key="gIndex" class="card-row" :style="{ zIndex: gIndex }">
+              <div
+                  v-for="(item, cIndex) in group"
+                  :key="item.originalIndex"
+                  @click="toggleCard(item.originalIndex, 'next')"
+                  :class="['hand-card-stacked-horizontal', getCardClass(item), selectedCards.has(item.originalIndex) && currentPlayer === 'next' ? 'selected' : '']"
+                  :style="{ zIndex: cIndex }"
+              >
+                {{ item.displayText || item.rank }}
+              </div>
             </div>
           </div>
         </div>
@@ -164,23 +153,19 @@
           <span class="player-name">我</span>
           <span class="card-count">{{ getHandCount('me') }}张</span>
         </div>
-        <!-- 我的手牌 -->
         <div class="my-hand hand-container horizontal">
-          <div v-if="myHand.length === 0" class="empty-hand">
-            手牌为空
-          </div>
-          <div v-else class="hand-cards hand-scrollable">
-            <div
-                v-for="(card, index) in myHand"
-                :key="index"
-                @click="toggleCard(index , 'me')"
-                :class="[
-                'hand-card',
-                getCardClass(card),
-                selectedCards.has(index) && currentPlayer === 'me' ? 'selected' : ''
-              ]"
-            >
-              {{ card.displayText || card.rank }}
+          <div v-if="myHand.length === 0" class="empty-hand">手牌为空</div>
+          <div v-else class="hand-cards-grouped-horizontal align-bottom">
+            <div v-for="(group, gIndex) in groupedMe" :key="gIndex" class="card-column">
+              <div
+                  v-for="(item, cIndex) in group"
+                  :key="item.originalIndex"
+                  @click="toggleCard(item.originalIndex, 'me')"
+                  :class="['hand-card-stacked-vertical', getCardClass(item), selectedCards.has(item.originalIndex) && currentPlayer === 'me' ? 'selected' : '']"
+                  :style="{ zIndex: cIndex }"
+              >
+                {{ item.displayText || item.rank }}
+              </div>
             </div>
           </div>
         </div>
@@ -206,6 +191,7 @@
           <!-- 按钮组 -->
           <div class="flex justify-end space-x-3">
             <button
+                v-if="confirmModal.showCancel"
                 @click="handleConfirmCancel"
                 class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2"
             >
@@ -233,34 +219,7 @@ export default {
   name: 'GameView',
   setup() {
     const router = useRouter()
-    
-    // 游戏状态
-    const levelCard = ref(localStorage.getItem('levelCard') || '10')
-    const currentPlayer = ref('me')
-    const PrePlayer = ref('previous')
-    const selectedCards = ref(new Set())
-    const playHistory = ref([])
-    const currentCardType = ref('无')
-    const preCardType = ref('无')
-    const isRightType = ref(true)
-    const LastCard = ref('无')
-    const passes = ref(0)
-    const lastCardValue = ref([])
 
-
-    const showConfirmModal = ref(false)
-    const confirmModal = ref({
-      title: '确认操作',
-      content: '',
-      confirmText: '确认',
-      cancelText: '取消',
-      onConfirm: null,
-      onCancel: null
-    })
-
-
-
-    
     // 玩家手牌（模拟数据）
     const gameState = ref({
       me: [],
@@ -274,6 +233,46 @@ export default {
       next: [],
       opposite: [],
       previous: []
+    })
+
+    const stepCounter = ref(1)
+    const finishOrder = ref([])
+
+    // 游戏状态
+    const levelCard = ref(localStorage.getItem('levelCard') || '10')
+    const currentPlayer = ref('me')
+    const PrePlayer = ref('previous')
+    const selectedCards = ref(new Set())
+    const playHistory = ref([])
+    const currentCardType = ref('无')
+    const preCardType = ref('无')
+    const isRightType = ref(true)
+    const LastCard = ref('无')
+    const passes = ref(0)
+    const lastCardValue = ref([])
+
+    const RANK_ORDER_MAP = {
+      '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+      '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
+      'joker-black': 15, 'joker-red': 16
+    };
+
+    const lastShotPlayer = ref('');
+    const isGameOver = ref(false);
+
+    const canGenerateData = computed(() => {
+      return true; // 始终允许点击
+    });
+
+    const showConfirmModal = ref(false)
+    const confirmModal = ref({
+      title: '确认操作',
+      content: '',
+      confirmText: '确认',
+      cancelText: '取消',
+      showCancel: true,
+      onConfirm: null,
+      onCancel: null
     })
     
     // 计算属性
@@ -324,9 +323,6 @@ export default {
         simulateInitialHands()
       }
     })
-    
-    // 方法
-
 
     const handleConfirmCancel = () => {
       showConfirmModal.value = false
@@ -350,6 +346,7 @@ export default {
         content: '',
         confirmText: '确认',
         cancelText: '取消',
+        showCancel: true,
         onConfirm: null,
         onCancel: null
       }
@@ -361,88 +358,303 @@ export default {
         content: options.content || '',
         confirmText: options.confirmText || '确认',
         cancelText: options.cancelText || '取消',
+        showCancel: options.showCancel !== undefined ? options.showCancel : true,
         onConfirm: options.onConfirm || null,
         onCancel: options.onCancel || null
       }
       showConfirmModal.value = true
     }
 
+    const showAlert = (content, title = '提示') => {
+      showCustomConfirm({
+        title: title,
+        content: content,
+        confirmText: '我知道了',
+        showCancel: false,
+        onConfirm: () => {}
+      })
+    }
+
+    function getTeammate(player) {
+      const map = {
+        'me': 'opposite',
+        'opposite': 'me',
+        'next': 'previous',
+        'previous': 'next'
+      };
+      return map[player];
+    }
+
+    function findNextActivePlayer(startPlayer) {
+      const players = ['me', 'next', 'opposite', 'previous'];
+      let startIndex = players.indexOf(startPlayer);
+
+      for (let i = 1; i < 4; i++) {
+        let nextIndex = (startIndex + i) % 4;
+        let p = players[nextIndex];
+        if (getHandCount(p) > 0) {
+          return p;
+        }
+      }
+      return null;
+    }
+
+    function handleRoundOver() {
+      const winner = lastShotPlayer.value;
+
+      passes.value = 0;
+      preCardType.value = '无';
+      currentCardType.value = '无';
+      lastCardValue.value = null;
+      LastCard.value = '无';
+
+      if (getHandCount(winner) === 0) {
+        const partner = getTeammate(winner);
+
+        if (getHandCount(partner) > 0) {
+          currentPlayer.value = partner;
+        } else {
+          const nextEnemy = findNextActivePlayer(winner);
+          if(nextEnemy) currentPlayer.value = nextEnemy;
+        }
+      } else {
+        currentPlayer.value = winner;
+      }
+
+      selectedCards.value.clear();
+      PrePlayer.value = currentPlayer.value;
+    }
+
+    function getCardLogicValue(card) {
+      if (card.suit === 'joker-red') return 20;
+      if (card.suit === 'joker-black') return 19;
+
+      if (card.rank === levelCard.value) {
+        return  17;
+      }
+
+      const BASE_RANKS = {
+        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
+        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14
+      };
+
+      return BASE_RANKS[card.rank] || 0;
+    }
+
+
+    function getHandPower(cards, type) {
+      const power = {
+        level: 1,
+        value: 0
+      };
+
+      switch (type) {
+        case '天王炸': power.level = 10; break;
+        case '八连炸': power.level = 8; break;
+        case '七连炸': power.level = 7; break;
+        case '六连炸': power.level = 6; break;
+        case '同花顺': power.level = 5.5; break;
+        case '五连炸': power.level = 5; break;
+        case '四连炸': power.level = 4; break;
+        default: power.level = 1; break;
+      }
+
+      const currentLevelRank = levelCard.value;
+      const wildcards = cards.filter(c => c.suit === 'hearts' && c.rank === currentLevelRank);
+      const wildcardCount = wildcards.length;
+      const normalCards = cards.filter(c => !(c.suit === 'hearts' && c.rank === currentLevelRank));
+
+      const getFaceValue = (rank) => {
+        const order = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+        return order[rank] || 0;
+      };
+
+      if (type === '顺子' || type === '同花顺') {
+        const faceValues = normalCards.map(c => getFaceValue(c.rank)).sort((a, b) => b - a);
+
+        if (faceValues.length === 0) {
+          power.value = 14;
+          return power;
+        }
+
+        const maxFace = faceValues[0];
+        const minFace = faceValues[faceValues.length - 1];
+        const hasAce = faceValues.includes(14);
+
+        const maxNonAce = faceValues.find(v => v !== 14) || 0;
+        if (hasAce && maxNonAce <= 5) {
+          power.value = 5; // A-2-3-4-5 大小记为 5
+          return power;
+        }
+
+        const span = maxFace - minFace;
+        const gaps = (span + 1) - faceValues.length;
+        const remainingWildcards = wildcardCount - gaps;
+
+        power.value = Math.min(14, maxFace + Math.max(0, remainingWildcards));
+        return power;
+      }
+
+      const logicValues = normalCards.map(getCardLogicValue).sort((a, b) => b - a);
+
+      if (type.includes('炸') || type === '三带二' || type === '三同张' || type === '对子' || type === '单张') {
+        if (logicValues.length === 0) {
+          power.value = 17;
+          return power;
+        }
+
+        const counts = {};
+        logicValues.forEach(v => counts[v] = (counts[v] || 0) + 1);
+        const sortedUnique = Object.keys(counts).map(Number).sort((a, b) => {
+          const diff = counts[b] - counts[a];
+          return diff !== 0 ? diff : b - a;
+        });
+        power.value = sortedUnique[0];
+      }
+      else if (type === '钢板' || type === '连对') {
+        if ((type === '连对' || type === '钢板') && logicValues.includes(14) && logicValues.includes(2)) {
+          const maxNonAce = logicValues.filter(v => v !== 14).sort((a,b)=>b-a)[0];
+          if(maxNonAce <= 3) {
+            power.value = maxNonAce;
+            return power;
+          }
+        }
+        power.value = logicValues[0];
+      }
+
+      return power;
+    }
+
     function loadGameState() {
-
-        const savedState = localStorage.getItem('cardGameState')
-        const savedInitialState = localStorage.getItem('cardGameState')
-        if (savedState !== null) {
-          gameState.value = JSON.parse(savedState)
+      const savedState = localStorage.getItem('cardGameState');
+      if (savedState) {
+        try {
+          const parsed = JSON.parse(savedState);
+          if (parsed.current) {
+            gameState.value = parsed.current;
+            initial_GameState.value = parsed.initial || {};
+            playHistory.value = parsed.history || [];
+            stepCounter.value = parsed.step || 1;
+            finishOrder.value = parsed.finishOrder || [];
+            isGameOver.value = parsed.isGameOver || false;
+            levelCard.value = parsed.level || '2';
+          } else {
+            gameState.value = parsed;
+            initial_GameState.value = JSON.parse(JSON.stringify(parsed));
+          }
+        } catch (e) {
+          console.error('读取存档失败', e);
         }
-        if (savedInitialState !== null) {
-          initial_GameState.value = JSON.parse(savedInitialState)
-        }
-        //initial.value = false
-
+      }
       sortAllPlayersHands();
     }
 
     function simulateInitialHands() {
-      gameState.value = {
-        me: [
-          { suit: 'hearts', rank: 'A', displayText: 'A♥' },
-          { suit: 'spades', rank: 'K', displayText: 'K♠' },
-          { suit: 'diamonds', rank: 'Q', displayText: 'Q♦' },
-          { suit: 'clubs', rank: 'J', displayText: 'J♣' },
-          { suit: 'hearts', rank: '10', displayText: '10♥' }
-        ],
-        next: [
-          { suit: 'spades', rank: '2', displayText: '2♠' },
-          { suit: 'hearts', rank: '3', displayText: '3♥' }
-        ],
-        opposite: [
-          { suit: 'diamonds', rank: '4', displayText: '4♦' },
-          { suit: 'clubs', rank: '5', displayText: '5♣' }
-        ],
-        previous: [
-          { suit: 'joker-red', displayText: '大王' },
-          { suit: 'joker-black', displayText: '小王' }
-        ]
+      const suits = ['hearts', 'spades', 'diamonds', 'clubs'];
+      const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+      let deck = [];
+
+      for (let i = 0; i < 2; i++) {
+        for (let suit of suits) {
+          for (let rank of ranks) {
+            deck.push({ suit, rank });
+          }
+        }
+        deck.push({ suit: 'joker-black', rank: 'joker-black' });
+        deck.push({ suit: 'joker-red', rank: 'joker-red' });
       }
+
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      const hands = { me: [], next: [], opposite: [], previous: [] };
+      let pIndex = 0;
+      const players = ['me', 'next', 'opposite', 'previous'];
+
+      deck.forEach(card => {
+        if(pIndex < 4 * 27) {
+          hands[players[pIndex % 4]].push(card);
+          pIndex++;
+        }
+      });
+
+      gameState.value = {
+        me: hands.me,
+        next: hands.next,
+        opposite: hands.opposite,
+        previous: hands.previous
+      }
+
+      initial_GameState.value = JSON.parse(JSON.stringify(gameState.value))
+
+      playHistory.value = []
+      stepCounter.value = 1
+      finishOrder.value = []
+      isGameOver.value = false
+      passes.value = 0
+      currentCardType.value = '无'
+      preCardType.value = '无'
+      LastCard.value = '无'
+      lastShotPlayer.value = ''
+
+      sortAllPlayersHands();
+
+      saveGameState();
     }
 
     function sortAllPlayersHands() {
-      // 定义牌面大小映射
       const RANK_ORDER = {
         '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
         '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
         'joker-black': 15, 'joker-red': 16
       }
 
-      // 对每个玩家的手牌进行排序
+      const getSortWeight = (card) => {
+        if (card.rank === levelCard.value && card.suit === 'hearts') {
+          return 1000;
+        }
+
+        if (card.suit === 'joker-red') {
+          return 900;
+        }
+
+        if (card.suit === 'joker-black') {
+          return 800;
+        }
+
+        if (card.rank === levelCard.value) {
+          return 500;
+        }
+
+        return RANK_ORDER[card.rank] || 0;
+      }
+
+      const suitPower = { 'hearts': 4, 'spades': 3, 'diamonds': 2, 'clubs': 1 };
+
       const players = ['me', 'next', 'opposite', 'previous']
       players.forEach(player => {
         if (gameState.value[player] && gameState.value[player].length > 0) {
           gameState.value[player].sort((a, b) => {
-            // 先按牌面大小排序
-            // 级牌特殊处理
-            const isALevel = a.rank === levelCard.value;
-            const isBLevel = b.rank === levelCard.value;
+            const weightA = getSortWeight(a);
+            const weightB = getSortWeight(b);
 
-            if (isALevel && !isBLevel) return 1;  // A是级牌，B不是，A排前面
-            if (!isALevel && isBLevel) return -1;   // B是级牌，A不是，B排前面
-            if (isALevel && isBLevel) {
-              // 两张都是级牌，按花色排序
-              const suitOrder = { 'spades': 1, 'hearts': 2, 'diamonds': 3, 'clubs': 4 };
-              return (suitOrder[a.suit] || 5) - (suitOrder[b.suit] || 5);
+            if (weightA !== weightB) {
+              return weightB - weightA;
             }
-            const rankDiff = (RANK_ORDER[a.rank] || 0) - (RANK_ORDER[b.rank] || 0)
-            if (rankDiff !== 0) {
-              return rankDiff
+
+            if (weightA === weightB) {
+              const suitA = suitPower[a.suit] || 0;
+              const suitB = suitPower[b.suit] || 0;
+              return suitB - suitA;
             }
-            // 如果牌面相同，按花色排序（黑桃>红心>方块>梅花）
-            const suitOrder = { 'spades': 1, 'hearts': 2, 'diamonds': 3, 'clubs': 4 }
-            return (suitOrder[a.suit] || 5) - (suitOrder[b.suit] || 5)
+
+            return 0;
           })
         }
       })
     }
-
     
     function getHandCount(player) {
       return gameState.value[player]?.length || 0
@@ -456,156 +668,55 @@ export default {
       }
       return ''
     }
-    
+
     function toggleCard(index , player) {
       if(currentPlayer.value && currentPlayer.value === player){
-        if (selectedCards.value.has(index)) {
-          selectedCards.value.delete(index)
+        const newSet = new Set(selectedCards.value)
+        if (newSet.has(index)) {
+          newSet.delete(index)
         } else {
-          selectedCards.value.add(index)
+          newSet.add(index)
         }
+        selectedCards.value = newSet
       }
       testType();
     }
 
-
-    function cardTypeCompare(card1, card2){
-      const RANK_ORDER = {
-        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
-        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
-        'joker-black': 15, 'joker-red': 16
-      };
-      let index = 0;
-      while (
-          (card1[index].suit === 'hearts' && card1[index].rank === levelCard.value )
-          || (card2[index].suit === 'hearts' && card2[index].rank === levelCard.value )
-          ){
-        if(index < card1.length - 1) {
-          index++;
-        }else{
-          break
-        }
-      }
-      const rank1 = RANK_ORDER[card1[0].rank] || 0;
-      const rank2 = RANK_ORDER[card2[0].rank] || 0;
-
-      if (rank1 > rank2) {
-        return card2[0].rank !== levelCard.value;
-      } else {
-        return card1[0].rank === levelCard.value;
-      }
-
-    }
-
-
-
-    function isLarger(card1, card2, cardType){
-      const RANK_ORDER = {
-        '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
-        '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14,
-        'joker-black': 15, 'joker-red': 16
-      };
-
-      if (cardType === '单张') {
-        const rank1 = RANK_ORDER[card1[0].rank] || 0;
-        const rank2 = RANK_ORDER[card2[0].rank] || 0;
-
-        if (rank1 > rank2) {
-          return card2[0].rank !== levelCard.value;
-        } else {
-          return card1[0].rank === levelCard.value;
-        }
-      }else if(cardType === '对子'){
-        return cardTypeCompare(card1, card2)
-      }else if(cardType === '三同张' || cardType === '钢板' || cardType === '三带二'){
-        return cardTypeCompare(card1, card2)
-      }else if(cardType === '连对'){
-        return cardTypeCompare(card1, card2)
-      }else if(cardType === '顺子' || cardType === '同花顺'){
-        return cardTypeCompare(card1, card2)
-      }else if(cardType === '天王炸弹'){
-        return true
-      }else{
-        if(card1.length === card2.length){
-          return cardTypeCompare(card1, card2)
-        }else{
-          return card1.length > card2.length
-        }
-      }
-    }
-/*
-    function testType(){
+    function testType() {
       const currentPlayerHand = getCurrentPlayerHand();
       const selectedCardsArray = Array.from(selectedCards.value)
           .sort((a, b) => a - b)
           .map(index => currentPlayerHand[index]);
 
-      const cardType = identifyCardType(selectedCardsArray);
-      if(cardType === '未知' ){
+      const myType = identifyCardType(selectedCardsArray);
+
+      if (myType === '未知') {
         isRightType.value = false;
-      } else {
-        if(preCardType === '无'){
-          isRightType.value = true;
-        } else if(cardType.includes('炸') || cardType.includes('同花顺')) {
-          isRightType.value = true;
-        }
-        // 其他情况需要比较牌型是否一致
-        else if(cardType !== preCardType.value) {
-          isRightType.value = false;
-        }
-        else {
-          isRightType.value = true;
-        }
+        return;
       }
 
-        if(isRightType.value === true && preCardType.value !== '无'){
-          if(lastCardValue){
-            if(isLarger(selectedCardsArray, lastCardValue.value, preCardType)){
-              isRightType.value = true;
-            }else{
-              isRightType.value = false;
-            }
+      if (preCardType.value === '无' || preCardType.value === '过牌') {
+        isRightType.value = true;
+        return;
+      }
+
+      const myPower = getHandPower(selectedCardsArray, myType);
+      const prevPower = getHandPower(lastCardValue.value, preCardType.value);
+
+      if (myPower.level > prevPower.level) {
+        isRightType.value = true;
+      } else if (myPower.level < prevPower.level) {
+        isRightType.value = false;
+      } else {
+        if (myPower.level >= 4) {
+          isRightType.value = myPower.value > prevPower.value;
+        } else {
+          if (myType !== preCardType.value || selectedCardsArray.length !== lastCardValue.value.length) {
+            isRightType.value = false;
+          } else {
+            isRightType.value = myPower.value > prevPower.value;
           }
         }
-
-
-    }*/
-
-    function testType(){
-      const currentPlayerHand = getCurrentPlayerHand();
-      const selectedCardsArray = Array.from(selectedCards.value)
-          .sort((a, b) => a - b)
-          .map(index => currentPlayerHand[index]);
-
-      const cardType = identifyCardType(selectedCardsArray);
-      if(cardType === '未知' ){
-        isRightType.value = false;
-        return;
-      }
-
-      // 如果还没有出过牌（第一手牌）
-      if(preCardType.value === '无'){
-        isRightType.value = true;
-        return;
-      }
-
-      // 如果要出的牌是炸弹或同花顺，可以直接出
-    /*  if(cardType.includes('炸') || cardType.includes('同花顺')) {
-        isRightType.value = true;
-        return;
-      }*/
-
-      // 其他情况需要比较牌型是否一致
-      if(cardType !== preCardType.value) {
-        isRightType.value = false;
-        return;
-      }
-
-      // 牌型一致时，比较牌的大小
-      if(lastCardValue.value && lastCardValue.value.length > 0){
-        isRightType.value = isLarger(selectedCardsArray, lastCardValue.value, preCardType.value);
-      } else {
-        isRightType.value = true;
       }
     }
 
@@ -613,45 +724,81 @@ export default {
 
     function playCards() {
       if (selectedCards.value.size === 0) {
-        alert('请选择要出的牌！')
+        showAlert('请选择要出的牌！')
         return
       }
 
-      // 获取选中的牌（根据当前玩家）
+      if (!isRightType.value) {
+        showAlert('当前出牌不符合规则（牌型不对或管不上上家）！');
+        return;
+      }
+
       const currentPlayerHand = getCurrentPlayerHand()
       const cards = Array.from(selectedCards.value)
           .sort((a, b) => a - b)
           .map(index => currentPlayerHand[index])
 
-      // 识别牌型
       const cardType = identifyCardType(cards)
-      currentCardType.value = cardType
-      if(currentCardType === '未知'){
-        alert('请选择正确的牌型！');
+      if(cardType === '未知'){
+        showAlert('请选择正确的牌型！');
         return;
       }
-      // 记录出牌历史
-      playHistory.value.push({
-        player: currentPlayerName.value,
-        action: 'play',
-        cards: cards,
-        type: cardType,
-        timestamp: new Date().toLocaleTimeString()
-      })
-      lastCardValue.value = cards;
-      LastCard.value = lastCards(cards);
 
-      // 从手牌中移除（根据当前玩家）
+      currentCardType.value = cardType;
+      lastShotPlayer.value = currentPlayer.value;
+
+      const actionRecord = {
+        index: stepCounter.value++,       // 序号：全局第几手
+        timestamp: Date.now(),            // 精确时间戳
+        player: currentPlayer.value,      // 玩家代号 'me', 'next' 等
+        action: 'play',                   // 动作类型
+        cardType: cardType,               // 牌型
+        // 只存牌的核心数据(suit, rank)，去除 displayText 等UI字段以精简数据
+        cards: cards.map(c => ({ suit: c.suit, rank: c.rank })),
+        text: lastCards(cards)            // 用于界面显示的文本缓存
+      }
+
+      playHistory.value.push(actionRecord)
+
+      lastCardValue.value = cards;
+      LastCard.value = actionRecord.text;
+
       removeCardsFromPlayer(currentPlayer.value, cards)
 
-      // 清空选择
+      if (getHandCount(currentPlayer.value) === 0) {
+        if (!finishOrder.value.includes(currentPlayer.value)) {
+          finishOrder.value.push(currentPlayer.value)
+        }
+      }
+
       selectedCards.value.clear()
+      passes.value = 0;
+      PrePlayer.value = currentPlayer.value;
+      preCardType.value = currentCardType.value;
 
-      // 切换到下一个玩家
-      nextTurn()
+      const activePlayers = ['me', 'next', 'opposite', 'previous'].filter(p => getHandCount(p) > 0);
 
-      // 保存游戏状态
-      saveGameState()
+      if (activePlayers.length <= 1) {
+        isGameOver.value = true;
+
+        saveGameState();
+
+        setTimeout(() => {
+          showAlert('对局结束！\n场上仅剩一名玩家。\n您可以点击“完成对局”下载数据，或点击“结束游戏”退出。', '游戏结束');
+        }, 100);
+
+        return;
+      }
+
+      const nextPlayer = findNextActivePlayer(currentPlayer.value);
+
+      if (nextPlayer) {
+        currentPlayer.value = nextPlayer;
+      } else {
+        endGame();
+      }
+
+      saveGameState();
     }
 
     function lastCards(cards) {
@@ -701,15 +848,37 @@ export default {
 
 
     function passTurn() {
+      if (isGameOver.value) return;
+
+      const PLAYER_ID_MAP = {
+        'me': 'me', '我': 'me',
+        'next': 'next', '下家': 'next',
+        'opposite': 'opposite', '对家': 'opposite',
+        'previous': 'previous', '上家': 'previous'
+      };
+
+      const currentPlayerId = PLAYER_ID_MAP[currentPlayer.value] || currentPlayer.value;
+
       playHistory.value.push({
-        player: currentPlayerName.value,
+        index: stepCounter.value++,
+        timestamp: Date.now(),
+        player: currentPlayerId,
         action: 'pass',
-        timestamp: new Date().toLocaleTimeString()
+        cardType: '过牌',
+        cards: [],
+        text: '不要'
       })
-      
-      currentCardType.value = '过牌'
+
       passes.value += 1;
-      nextTurn()
+
+      const nextActive = findNextActivePlayer(currentPlayerId);
+
+      if (nextActive === lastShotPlayer.value || passes.value >= 3) {
+        handleRoundOver();
+      } else {
+        currentPlayer.value = nextActive;
+        selectedCards.value.clear();
+      }
     }
     
     function nextTurn() {
@@ -740,39 +909,13 @@ export default {
         return false;
       }
 
-      if (sortedUniqueValues.length === 0) {
-        return wildcardCount >= totalCardsNeeded;
+      if (checkSequence(sortedUniqueValues, wildcardCount, totalCardsNeeded)) {
+        return true;
       }
 
-      for (let i = 0; i < sortedUniqueValues.length; i++) {
-        let currentWildcards = wildcardCount;
-        let currentSequenceLength = 1;
-        let nextExpectedValue = sortedUniqueValues[i] + 1;
-
-        for (let j = i + 1; j < sortedUniqueValues.length; j++) {
-          const currentValue = sortedUniqueValues[j];
-
-          if (currentValue === nextExpectedValue) {
-            currentSequenceLength++;
-            nextExpectedValue++;
-          } else if (currentValue > nextExpectedValue) {
-            const gaps = currentValue - nextExpectedValue;
-            if (currentWildcards >= gaps) {
-              currentWildcards -= gaps;
-              currentSequenceLength += gaps + 1;
-              nextExpectedValue = currentValue + 1;
-            } else {
-              break;
-            }
-          }
-        }
-
-        if (currentSequenceLength < totalCardsNeeded) {
-          const needed = totalCardsNeeded - currentSequenceLength;
-          if (currentWildcards >= needed) {
-            return true;
-          }
-        } else {
+      if (sortedUniqueValues.includes(14)) {
+        const newValues = sortedUniqueValues.map(v => v === 14 ? 1 : v).sort((a, b) => a - b);
+        if (checkSequence(newValues, wildcardCount, totalCardsNeeded)) {
           return true;
         }
       }
@@ -780,16 +923,55 @@ export default {
       return false;
     }
 
+    function checkSequence(values, wcCount, targetLength) {
+      if (values.length === 0) return true;
+
+      for (let i = 0; i < values.length; i++) {
+        let currentWildcards = wcCount;
+        let currentLength = 1;
+        let prevValue = values[i];
+
+        for (let j = i + 1; j < values.length; j++) {
+          const diff = values[j] - prevValue;
+
+          if (diff === 0) continue;
+
+          if (diff === 1) {
+            currentLength++;
+            prevValue = values[j];
+          } else {
+            const gapsNeeded = diff - 1;
+            if (currentWildcards >= gapsNeeded) {
+              currentWildcards -= gapsNeeded;
+              currentLength += gapsNeeded + 1;
+              prevValue = values[j];
+            } else {
+              break;
+            }
+          }
+        }
+
+        if (currentLength + currentWildcards >= targetLength) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     /**
      * 判断普通牌是否同花色（用于同花顺）
      */
     function isSameSuit(normalCards) {
-      if (normalCards.length === 0) return false;
-      const firstCard = normalCards.find(card => !(card.suit === 'hearts' && card.rank === levelCard)) || normalCards[0];
+      if (normalCards.length === 0) return true;
+
+      const firstCard = normalCards.find(card => !(card.suit === 'hearts' && card.rank === levelCard.value)) || normalCards[0];
+
+      if (!firstCard) return true;
+
       const targetSuit = firstCard.suit;
 
       return normalCards.every(card => {
-        if (card.suit === 'hearts' && card.rank === levelCard) {
+        if (card.suit === 'hearts' && card.rank === levelCard.value) {
           return true;
         }
         return card.suit === targetSuit;
@@ -797,16 +979,6 @@ export default {
     }
 
     function identifyCardType(cards) {
-      /*if (cards.length === 0) return '无'
-      if (cards.length === 1) return '单张'
-      if (cards.length === 2) {
-        if (cards[0].rank === cards[1].rank) return '对子'
-        return '两张牌'
-      }
-      if (cards.length === 3) return '三张'
-      if (cards.length === 4) return '炸弹'
-      if (cards.length >= 5) return '顺子或连对'
-      return '未知牌型'*/
         if (cards.length === 0) return '未知';
 
         const RANK_ORDER = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14, 'joker-black': 15, 'joker-red': 16 }
@@ -838,10 +1010,28 @@ export default {
         const values = Array.from(valueMap.keys()).sort((a, b) => a - b);
         const counts = Array.from(valueMap.values()).sort((a, b) => b - a);
 
+        if (values.length === 0 && wcCount > 0) {
+          if (cards.length === 1) return '单张';
+          if (cards.length === 2) return '对子';
+          if (cards.length === 3) return '三同张';
+          if (cards.length === 4) return '四连炸';
+          if (cards.length >= 4) return getBombName(cards.length);
+        }
+
+        function getBombName(len) {
+          const names = {4:'四连炸', 5:'五连炸', 6:'六连炸', 7:'七连炸', 8:'八连炸'};
+          return names[len] || '炸弹';
+        }
+
         switch (cards.length) {
           case 1: return '单张';
           case 2:
-            if (jokerCount === 2) return '单张';
+            if (jokerCount === 2) {
+              if (jokers[0].suit === jokers[1].suit) {
+                return '对子';
+              }
+              return '单张';
+            }
             if (values.length === 1 && (counts[0] + wcCount) === 2) return '对子';
             break;
           case 3:
@@ -853,6 +1043,7 @@ export default {
           case 5:
             if (values.length === 1 && (counts[0] + wcCount) === 5) return '五连炸';
             if (!hasJoker) {
+              // 使用新的 isStraight 逻辑
               if (isStraight(values, wcCount)) {
                 if (isSameSuit(normalCards)) {
                   return '同花顺';
@@ -871,21 +1062,36 @@ export default {
           case 6:
             if (values.length === 1 && (counts[0] + wcCount) === 6) return '六连炸';
             if (!hasJoker) {
-              // 钢板（两个三张）
               if (values.length === 2 &&
                   (((counts[0] + wcCount) === 3 || counts[0] === 3) && (counts[1] + (wcCount - (counts[0] === 3 ? 0 : 3 - counts[0]))) === 3) &&
                   Math.abs(values[0] - values[1]) === 1) {
                 return '钢板';
               }
+
+              if (values.length === 2 && values.includes(14) && values.includes(2)) {
+
+                const c1 = counts[0];
+                const c2 = counts[1];
+
+                if(c1 + wcCount >= 3 && (c2 + (wcCount - (3-c1 > 0 ? 3-c1 : 0))) >= 3) {
+                  return '钢板';
+                }
+              }
+
               if (values.length === 3 ){
-                if(Math.abs(values[0] - values[1])+Math.abs(values[1] - values[2])+Math.abs(values[2] - values[0])===4){
-                  if(wcCount === 2 && counts[0] !== 3){
-                    return '连对'
-                  }else if(wcCount === 1 && counts[0] !== 3){
-                    return '连对'
-                  }else if(wcCount === 0 && counts[0] === 2){
-                    return '连对'
+
+                const diffSum = Math.abs(values[0] - values[1]) + Math.abs(values[1] - values[2]) + Math.abs(values[2] - values[0]);
+
+                const isSmallConsecutive = values.includes(2) && values.includes(3) && values.includes(14);
+
+                if(diffSum === 4 || isSmallConsecutive){
+                  if(counts[0] <= 2 && wcCount >= (2-counts[0]) + (2-counts[1]) + (2-counts[2])){
+                    return '连对';
                   }
+
+                  if(wcCount === 2 && counts[0] !== 3) return '连对';
+                  else if(wcCount === 1 && counts[0] !== 3) return '连对';
+                  else if(wcCount === 0 && counts[0] === 2) return '连对';
                 }
               }
             }
@@ -900,38 +1106,85 @@ export default {
 
         return '未知';
     }
-    
+
+    const canPass = computed(() => {
+      return preCardType.value !== '无' && preCardType.value !== '过牌';
+    })
+
     function generateTrainingData() {
-      if (currentPlayer.value !== 'me') {
-        alert('只有在你的回合才能生成训练数据！')
-        return
+      const PLAYER_ID_MAP = {
+        'me': 'me', '我': 'me',
+        'next': 'next', '下家': 'next',
+        'opposite': 'opposite', '对家': 'opposite',
+        'previous': 'previous', '上家': 'previous'
+      };
+
+      const matchData = {
+        meta: {
+          version: "2.0",
+          gameId: `GD_${Date.now()}`,
+          createTime: new Date().toISOString(),
+          levelCard: levelCard.value,
+          winner: finishOrder.value.length > 0
+              ? (PLAYER_ID_MAP[finishOrder.value[0]] || finishOrder.value[0])
+              : null,
+          finishOrder: finishOrder.value.map(p => PLAYER_ID_MAP[p] || p)
+        },
+
+        initialState: {
+          me: initial_GameState.value.me.map(c => ({suit: c.suit, rank: c.rank})),
+          next: initial_GameState.value.next.map(c => ({suit: c.suit, rank: c.rank})),
+          opposite: initial_GameState.value.opposite.map(c => ({suit: c.suit, rank: c.rank})),
+          previous: initial_GameState.value.previous.map(c => ({suit: c.suit, rank: c.rank}))
+        },
+
+        timeline: playHistory.value.map(record => ({
+          step: record.index,
+          player: PLAYER_ID_MAP[record.player] || record.player,
+          action: record.action,
+          cardType: record.cardType === '过牌' ? 'PASS' : (record.cardType || null),
+          cards: record.cards || [],
+          timestamp: record.timestamp
+        })),
+
+        finalState: {
+          hands: {
+            me: gameState.value.me.length,
+            next: gameState.value.next.length,
+            opposite: gameState.value.opposite.length,
+            previous: gameState.value.previous.length
+          }
+        }
       }
-      
-      const data = {
-        timestamp: new Date().toISOString(),
-        levelCard: levelCard.value,
-        myHand: myHand.value,
-        playHistory: playHistory.value,
-        gameState: gameState.value
-      }
-      
-      // 创建并下载 JSON 文件
-      const dataStr = JSON.stringify(data, null, 2)
+
+      const dataStr = JSON.stringify(matchData, null, 2)
       const dataBlob = new Blob([dataStr], { type: 'application/json' })
       const url = URL.createObjectURL(dataBlob)
       const link = document.createElement('a')
+
+      const timeStr = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
       link.href = url
-      link.download = `掼蛋训练数据_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`
+      link.download = `Guandan_Match_${timeStr}.json`
+
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      
-      alert('训练数据已生成并下载！')
+
+      showAlert('对局数据已生成！', '导出成功')
     }
-    
+
     function saveGameState() {
-      localStorage.setItem('cardGameState', JSON.stringify(gameState.value))
+      const data = {
+        current: gameState.value,
+        initial: initial_GameState.value, // 【新增】保存初始状态
+        history: playHistory.value,
+        step: stepCounter.value,
+        finishOrder: finishOrder.value,
+        isGameOver: isGameOver.value,
+        level: levelCard.value
+      }
+      localStorage.setItem('cardGameState', JSON.stringify(data));
     }
     
     function endGame() {
@@ -944,29 +1197,74 @@ export default {
           router.push('/chat')
         }
       });
-      //if (confirm('确定要结束当前游戏吗？')) {
-      //router.push('/chat')
-      //}
     }
-    
+
     function restartGame() {
       showCustomConfirm({
-        title: '重新开始',
-        content: '确定要重新开始游戏吗？当前游戏进度将丢失。',
-        confirmText: '重新开始',
+        title: '重置本局',
+        content: '确定要重玩这一局吗？\n手牌将恢复到初始状态，出牌记录将被清空。',
+        confirmText: '重置',
         cancelText: '取消',
         onConfirm: () => {
-          localStorage.setItem('cardGameState', JSON.stringify(initial_GameState.value))
-          location.reload()
+          if (!initial_GameState.value || !initial_GameState.value.me || initial_GameState.value.me.length === 0) {
+            showAlert('未找到初始手牌记录，无法重置本局。', '错误');
+            return;
+          }
+
+          gameState.value = JSON.parse(JSON.stringify(initial_GameState.value));
+
+          playHistory.value = [];
+          stepCounter.value = 1;
+          finishOrder.value = [];
+          isGameOver.value = false;
+          passes.value = 0;
+
+          currentCardType.value = '无';
+          preCardType.value = '无';
+          LastCard.value = '无';
+          lastShotPlayer.value = '';
+          lastCardValue.value = null;
+          selectedCards.value.clear();
+
+          currentPlayer.value = 'me';
+          PrePlayer.value = 'previous';
+
+          sortAllPlayersHands();
+
+          saveGameState();
         }
       });
-     // if (confirm('确定要重新开始游戏吗？当前游戏进度将丢失。')) {
-        //localStorage.removeItem('cardGameState')
-      //  localStorage.setItem('cardGameState', JSON.stringify(initial_GameState.value))
-        //simulateInitialHands()
-       // location.reload()
-      //}
     }
+
+    function groupHand(handData) {
+      if (!handData || handData.length === 0) return []
+
+      const groups = []
+      let currentGroup = []
+
+      handData.forEach((card, index) => {
+        const cardItem = { ...card, originalIndex: index }
+
+        if (index === 0) {
+          currentGroup.push(cardItem)
+        } else {
+          const prevCard = handData[index - 1]
+          if (card.rank === prevCard.rank) {
+            currentGroup.push(cardItem)
+          } else {
+            groups.push(currentGroup)
+            currentGroup = [cardItem]
+          }
+        }
+      })
+      if (currentGroup.length > 0) groups.push(currentGroup)
+      return groups
+    }
+
+    const groupedMe = computed(() => groupHand(gameState.value.me))
+    const groupedNext = computed(() => groupHand(gameState.value.next))
+    const groupedOpposite = computed(() => groupHand(gameState.value.opposite))
+    const groupedPrevious = computed(() => groupHand(gameState.value.previous))
     
     function goHome() {
       router.push('/chat')
@@ -974,6 +1272,7 @@ export default {
     
     return {
       levelCard,
+      showAlert,
       currentPlayer,
       selectedCards,
       playHistory,
@@ -993,11 +1292,16 @@ export default {
       toggleCard,
       playCards,
       passTurn,
+      canPass,
       generateTrainingData,
       endGame,
       restartGame,
+      groupedMe,
+      groupedNext,
+      groupedOpposite,
+      groupedPrevious,
       goHome,
-      // 弹窗相关
+
       showConfirmModal,
       confirmModal,
       handleConfirmOk,
@@ -1011,42 +1315,96 @@ export default {
 <style scoped>
 
 .game-view {
-  background: linear-gradient(135deg, #add8e6 0%, #87ceeb 100%);  min-height: 100vh;  position: relative;}
+  background:
+      linear-gradient(135deg, #add8e6 0%, #87ceeb 100%);
+
+  /* 强制铺满屏幕，防止任何留白 */
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
 
 .game-container {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr; /* 10等列 */
-  grid-template-rows: auto 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr auto; /* 10行，边缘自适应，中间等分 */
+  /* 左侧1.3份，中间8份，右侧1.3份 -> 总共10列逻辑 */
+  grid-template-columns: 1.3fr repeat(8, 1fr) 1.3fr;
+  /* 行定义保持不变 */
+  grid-template-rows: auto 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr auto;
   gap: 20px;
   max-width: 1400px;
   margin: 0 auto;
   padding: 20px;
   height: auto;
-  /* calc(100vh - 200px) */
+
+  transform: scale(0.9);
+  transform-origin: top center; /* 保持顶部对齐 */
+  width: 100%; /* 确保缩放后宽度正常 */
 }
 
 .player-area {
-  background: rgba(0, 0, 0, 0.3);  border-radius: 15px;  border: 2px solid rgba(255, 255, 255, 0.1);  display: flex;  flex-direction: column;  justify-content: center;  align-items: center;  padding: 20px;  position: relative;}
+  /* 添加半透明背景基底和磨砂效果 */
+  background: rgba(0, 40, 50, 0.3);
 
-/* 调整各玩家区域在10行10列网格中的位置 */
+  /* 加上淡淡的浅色边框，勾勒出“盒子”的轮廓 */
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  /* 加上轻微的阴影，增加立体感 */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+
+  /* 保留原有的布局属性 */
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  position: relative;
+
+  overflow: visible !important; /* 强制允许内容溢出容器 */
+  z-index: 20; /* 提升层级，确保高于 game-center (通常是0或auto) */
+}
+
+/* 对家：放在中间区域的顶部 */
 .player-area.top {
-  grid-column: 1 / span 10;  /* 横跨所有10列 */  grid-row: 1;               /* 放置在第1行 */}
+  grid-column: 2 / 10; /* 从第2条线开始，到第10条线结束（占据中间8列） */
+  grid-row: 1;
+}
 
+/* 我：放在中间区域的底部 */
 .player-area.bottom {
-  grid-column: 1 / span 10;  /* 横跨所有10列 */  grid-row: 10;              /* 放置在第10行 */  min-height: 180px;}
+  grid-column: 2 / 10; /* 占据中间8列 */
+  grid-row: 10;
+  min-height: 180px;
+}
 
+/* 上家（左侧）：占据最左侧一列，且纵向贯穿到底（全高度） */
 .player-area.left {
-  grid-column: 1;            /* 放置在第1列 */  grid-row: 2 / span 8;      /* 纵跨第2到第9行 */}
+  grid-column: 1;      /* 第1列 */
+  grid-row: 1 / 11;    /* 跨越所有行 (1-10) */
+  height: 100%;        /* 撑满高度 */
+}
 
+/* 下家（右侧）：占据最右侧一列，且纵向贯穿到底（全高度） */
 .player-area.right {
-  grid-column: 10;           /* 放置在第10列 */  grid-row: 2 / span 8;      /* 纵跨第2到第9行 */}
+  grid-column: 10;     /* 第10列 */
+  grid-row: 1 / 11;    /* 跨越所有行 (1-10) */
+  height: 100%;        /* 撑满高度 */
+}
 
+/* 游戏中心：限制在中间区域 */
 .game-center {
-  grid-column: 2 / span 8;   /* 占据中间8列 */
-  grid-row: 2 / span 8;      /* 占据中间8行 */
-  background: rgba(0, 0, 0, 0.4);
+  grid-column: 2 / 10; /* 占据中间8列 */
+  grid-row: 2 / 10;    /* 占据中间行 */
+
+  /* 保持原有样式 */
+  background: rgba(21, 149, 137, 0.4);
   border-radius: 20px;
-  border: 3px solid #d4af37;
+  border: 3px solid #67e615;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1056,6 +1414,7 @@ export default {
   max-width: 600px;
   min-height: 300px;
   max-height: 400px;
+  margin: auto; /* 居中 */
 }
 
 .player-info {
@@ -1075,7 +1434,14 @@ export default {
 
 /* 新增的固定尺寸手牌容器样式 */
 .hand-container {
-  display: flex;  justify-content: center;  align-items: center;  width: 100%;  height: 370px; /* 统一高度，支持垂直滚动 */  position: relative;}
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 370px;
+  position: relative;
+  overflow: visible !important;
+}
 
 .hand-container.horizontal {
   height: 100px;  width: 100%;}
@@ -1256,4 +1622,254 @@ export default {
 
 .back-home:hover {
   background: rgba(0, 0, 0, 0.9);  transform: scale(1.05);}
+
+.btn-pass {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  color: white;
+}
+
+.btn-pass.disabled {
+  background: #9ca3af; /* 浅灰色 */
+  color: #e5e7eb;
+  cursor: not-allowed;
+  transform: none !important; /* 禁止缩放 */
+}
+
+.btn-pass.disabled:hover {
+  background: #9ca3af;
+  transform: none !important;
+}
+
+/* --- 布局容器 --- */
+
+/* 1. 水平分组容器 (适用于 我、对家) */
+.hand-cards-grouped-horizontal {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  height: 100%;
+  padding: 10px 0;
+  gap: 10px; /* 列之间的间距 */
+  width: 100%;
+}
+
+.hand-cards-grouped-horizontal.align-bottom {
+  align-items: flex-end; /* 我：底部对齐 */
+}
+
+.hand-cards-grouped-horizontal.align-top {
+  align-items: flex-start; /* 对家：顶部对齐 */
+}
+
+/* 2. 垂直分组容器 (适用于 上家、下家) */
+.hand-cards-grouped-vertical {
+  display: flex;
+  flex-direction: column;
+  align-items: center;     /* 居中对齐 */
+  justify-content: center; /* 内容垂直居中 */
+  width: 100%;
+  height: 100%;            /* 占满容器 */
+  padding: 0;              /* 减少内边距，给牌留出更多空间 */
+}
+
+
+/* --- 分组单元 --- */
+
+/* 竖向列 (我、对家的一列牌) */
+.card-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 50px; /* 牌宽度 */
+}
+
+/* 横向行 (上家、下家的一组牌) */
+.card-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  height: 40px; /* 这里的height决定了行与行之间的叠放密度 */
+  /* 如果height小于牌的高度(70px)，行之间就会产生叠放 */
+  margin-bottom: 5px;
+}
+
+/* 如果是最后一行，不需要被叠放，给足空间 */
+.hand-cards-grouped-vertical .card-row:last-child {
+  height: 70px;
+  margin-bottom: 0;
+}
+
+
+/* --- 牌的样式 --- */
+
+/* 1. 竖向叠放的牌 (我、对家) */
+.hand-card-stacked-vertical {
+  width: 50px;
+  height: 70px;
+  background-color: #fff;
+  border-radius: 4px;
+  border: 1px solid #999;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+
+  /* 【修改1】左上角对齐 */
+  align-items: flex-start;
+  padding-left: 5px;
+
+  padding-top: 2px;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s, margin 0.2s;
+
+  /* 【修改2】调整叠放间距：减小负值，让露出的部分更多(30px) */
+  margin-top: -40px;
+}
+
+/* 每列第一张牌不叠放 */
+.card-column > div:first-child {
+  margin-top: 0;
+}
+
+/* 2. 横向叠放的牌 (上家、下家) */
+.hand-card-stacked-horizontal {
+  width: 50px;
+  height: 70px;
+  background-color: #fff;
+  border-radius: 4px;
+  border: 1px solid #999;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+
+  /* 【修改1】左上角对齐 */
+  align-items: flex-start;
+  padding-left: 5px;
+
+  padding-top: 2px;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s, margin 0.2s;
+
+  /* 保持之前的横向叠放设置 */
+  margin-left: -18px;
+}
+
+/* 每行第一张牌不叠放 */
+.card-row > div:first-child {
+  margin-left: 0;
+}
+
+
+/* --- 交互与状态 --- */
+
+.hand-card-stacked-vertical:hover,
+.hand-card-stacked-horizontal:hover {
+  transform: translateY(-5px);
+  z-index: 100 !important;
+}
+
+.hand-card-stacked-vertical.selected,
+.hand-card-stacked-horizontal.selected {
+  border: 2px solid #ffd700;
+  transform: translateY(-10px); /* 向上悬浮 20px */
+}
+
+/* 修正容器高度以适应新的叠放模式 */
+.hand-container.horizontal {
+  height: 140px; /* 增加高度容纳竖向叠放 */
+  overflow: visible;
+}
+.hand-container.vertical {
+  height: 100%;          /* 占满父容器高度 */
+  width: 100%;           /* 占满宽度 */
+  overflow: visible;     /* 移除滚动条，允许内容自然展示 */
+  display: flex;         /* 使用 Flex 布局 */
+  justify-content: center; /* 水平居中 */
+  align-items: center;     /* 垂直居中 */
+}
+
+/* 修正侧边栏布局，移除原有的grid限制，让它自然流式布局 */
+.player-area.left .other-player-hand,
+.player-area.right .other-player-hand {
+  padding: 0;
+  display: block;
+}
+
+/* 左侧（上家）：靠左对齐 */
+.player-area.left .hand-cards-grouped-vertical {
+  align-items: flex-start; /* 让每一行在容器中靠左 */
+}
+.player-area.left .card-row {
+  justify-content: flex-start; /* 让牌在行内靠左排列 */
+  padding-left: 10px; /* 稍微留点边距 */
+}
+
+/* 右侧（下家）：靠右对齐 */
+.player-area.right .hand-cards-grouped-vertical {
+  align-items: flex-end; /* 让每一行在容器中靠右 */
+}
+.player-area.right .card-row {
+  justify-content: flex-end; /* 让牌在行内靠右排列 */
+  padding-right: 10px; /* 稍微留点边距 */
+}
+
+/* 1. 对家（Top）：文字显示在手牌容器下侧 */
+.player-area.top {
+  flex-direction: column-reverse; /* 反转纵向排列，让 info 跑到底部 */
+}
+.player-area.top .player-info {
+  margin-bottom: 0; /* 清除默认下方间距 */
+  margin-top: 10px; /* 增加上方间距（与手牌隔开） */
+}
+
+/* 2. 上家（Left）：文字显示在手牌容器右侧 */
+.player-area.left {
+  flex-direction: row-reverse; /* 反转横向排列，让 info 跑到右边 */
+  /* 确保垂直居中对齐 */
+  align-items: center;
+  justify-content: center;
+}
+.player-area.left .player-info {
+  margin-bottom: 0;
+  margin-left: 15px; /* 左侧增加间距（与手牌隔开） */
+  margin-right: 0;
+}
+
+/* 3. 下家（Right）：文字显示在手牌容器左侧 */
+.player-area.right {
+  flex-direction: row; /* 正常横向排列，info 默认在左边 */
+  /* 确保垂直居中对齐 */
+  align-items: center;
+  justify-content: center;
+}
+.player-area.right .player-info {
+  margin-bottom: 0;
+  margin-right: 15px; /* 右侧增加间距（与手牌隔开） */
+}
+
+/* 确保侧边玩家的手牌容器宽度自适应，不要被挤压 */
+.player-area.left .hand-container.vertical,
+.player-area.right .hand-container.vertical {
+  width: auto; /* 允许根据内容调整宽度 */
+  flex-grow: 0;
+}
+
+.player-area.bottom {
+  z-index: 50 !important;
+}
+
+/* 2. 提升“对家”的层级，确保手牌溢出时盖在左右侧边栏之上 */
+.player-area.top {
+  z-index: 40 !important;
+}
+
+/* 3. 左右两侧保持基础层级，低于上下两家 */
+.player-area.left,
+.player-area.right {
+  z-index: 30 !important;
+}
+
 </style>

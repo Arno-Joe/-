@@ -7,6 +7,7 @@ import com.example.guandan_review.dto.postDTO.CommentDTO;
 import com.example.guandan_review.entity.Comment;
 import com.example.guandan_review.entity.Post;
 import com.example.guandan_review.entity.User;
+import com.example.guandan_review.enums.UserRole;
 import com.example.guandan_review.mapper.CommentMapper;
 import com.example.guandan_review.mapper.PostMapper;
 import com.example.guandan_review.mapper.UserMapper;
@@ -87,7 +88,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
                 return CommonResp.fail("评论不存在");
             }
 
-            if (!comment.getUserId().equals(userId)) {
+            if (!comment.getUserId().equals(userId) || userMapper.selectById(userId).getRole().equals(UserRole.ADMIN)) {
                 return CommonResp.fail("没有权限删除此评论");
             }
 
@@ -129,6 +130,26 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
             return CommonResp.success(replies);
         } catch (Exception e) {
             return CommonResp.fail("获取评论回复失败：" + e.getMessage());
+        }
+    }
+
+    @Override
+    public CommonResp<Integer> getCommentCount(Long userId) {
+        try {
+            Integer count = commentMapper.countByUserId(userId);
+            return CommonResp.success(count);
+        } catch (Exception e) {
+            return CommonResp.fail("获取评论数量失败：" + e.getMessage());
+        }
+    }
+
+    @Override
+    public CommonResp<Integer> getCommentLikeCount(Long userId) {
+        try {
+            Integer count = commentMapper.likeCountByUserId(userId);
+            return CommonResp.success(count);
+        } catch (Exception e) {
+            return CommonResp.fail("获取评论数量失败：" + e.getMessage());
         }
     }
 }

@@ -157,8 +157,7 @@ public class PostAttachmentServiceImpl extends ServiceImpl<PostAttachmentMapper,
                 }
             }
 
-            attachment.setIsDeleted(1);
-            postAttachmentMapper.updateById(attachment);
+            postAttachmentMapper.deleteById(attachmentId);
 
             String filePath = attachment.getFileUrl().replace(attachmentAccessPrefix, "");
             File file = new File(attachmentUploadPath + filePath);

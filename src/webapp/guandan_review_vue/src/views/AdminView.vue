@@ -134,7 +134,6 @@
           </el-table>
 
           <div class="pagination">
-            <!-- 修改后的分页组件，使用输入框手动输入页数大小 -->
             <div class="pagination-controls">
               <span class="pagination-total">共 {{ userList.total }} 条记录</span>
 

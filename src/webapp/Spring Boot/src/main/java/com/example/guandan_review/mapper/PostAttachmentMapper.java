@@ -14,5 +14,5 @@ public interface PostAttachmentMapper extends BaseMapper<PostAttachment> {
     List<PostAttachment> selectByPostId(@Param("postId") Long postId);
 
     @Select("UPDATE PostAttachment SET is_deleted = 1 WHERE post_id = #{postId}")
-    int deleteByPostId(@Param("postId") Long postId);
+    Integer deleteByPostId(@Param("postId") Long postId);
 }

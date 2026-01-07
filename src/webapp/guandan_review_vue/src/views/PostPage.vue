@@ -206,7 +206,7 @@
             >
               <input
                   type="checkbox"
-                  v-model="postTags"
+                  v-model="selectedTags"
                   :value="option.tagName"
               />
               <span>{{ option.tagName}}</span>
@@ -227,7 +227,7 @@
             >
               <input
                   type="checkbox"
-                  v-model="postTags"
+                  v-model="selectedTags"
                   :value="option.tagName"
               />
               <span>{{ option.tagName}}</span>
@@ -304,8 +304,10 @@
       </div>
 
       <!-- 帖子列表 -->
-      <div class="posts-list" v-if="forumPosts.length > 0">
+      <div class="posts-list" v-if="forumPosts.length > 0" >
         <div v-for="post in forumPosts" :key="post.id" class="post-card">
+          <div @click="goToPostDetail(post.id)" class="post-clickable-area">
+
           <!-- 帖子头部 -->
           <div class="post-header">
             <div class="post-author">
@@ -315,12 +317,13 @@
                   class="author-avatar"
               >
               <div class="author-info">
-                <router-link
-                    :to="`/user/${post.userId}/posts`"
+                <div
                     class="author-name"
+                    @click="goToUserPosts(post.userId)"
+                    @click.stop
                 >
                   {{ post.username }}
-                </router-link>
+                </div>
                 <!-- 修改时间戳显示 -->
                 <p class="publish-time">{{ formatTime(post.createTime) }}</p>
               </div>
@@ -328,9 +331,11 @@
           </div>
 
           <!-- 帖子标题 -->
-          <router-link :to="`/post/${post.id}`" class="post-title-link">
+          <div class="post-title-link" >
             <h2 class="post-title">{{ post.title }}</h2>
-          </router-link>
+          </div>
+
+
 
           <!-- 帖子内容预览 - 添加文本截断 -->
           <div class="post-content">
@@ -348,6 +353,7 @@
                   :key="index"
                   class="post-image-item"
                   @click="previewPostImage(post.id, index)"
+                  @click.stop
               >
                 <img
                     :src="getPostImagePreview(attachment)"
@@ -369,9 +375,13 @@
                 v-for="tag in forumPostsTags[post.id]"
                 :key="tag.tagName"
                 class="post-category"
+                @click="goToSearchPage(tag.tagName)"
+                @click.stop
             >
               {{ tag.tagName }}
             </span>
+          </div>
+
           </div>
 
           <!-- 帖子互动区 -->
@@ -496,7 +506,12 @@ export default {
 
 
   mounted() {
-    this.fetchForumPosts(1,this.size)
+
+    // 检查 localStorage 中是否有 current 值，如果有则使用，否则默认为 1
+    const savedCurrent = localStorage.getItem('current');
+    const initialCurrent = savedCurrent ? parseInt(savedCurrent) : 1;
+    this.fetchForumPosts(initialCurrent, this.size);
+
   },
   computed : {
     // 计算总页数
@@ -577,6 +592,16 @@ export default {
         console.error('格式化时间失败:', error, timestamp);
         return '时间错误';
       }
+    },
+
+    goToUserPosts(userId) {
+      localStorage.setItem('current', this.current)
+      this.$router.push(`/user/${userId}/posts`);
+    },
+
+    goToPostDetail(postId) {
+      localStorage.setItem('current', this.current)
+      this.$router.push(`/post/${postId}`);
     },
 
     // 截断内容，添加省略号
@@ -888,13 +913,13 @@ export default {
             if(attachments.length > 0){
               return attachmentsFile;
             }else{
-              console.log(postId+':附件获取失败')
+              //console.log(postId+':附件获取失败')
               return null;
             }
 
 
         }else{
-          console.log(postId+':帖子无附件')
+         // console.log(postId+':帖子无附件')
           return null;
         }
 
@@ -906,14 +931,14 @@ export default {
 
     async getPostAttachmentsById(attachmentId){
       try{
-        console.log("开始获取附件")
+       // console.log("开始获取附件")
         //`/api/forum/attachment/download/${attachmentId}`
         const response = await request({
           method: 'GET',
           url: `/api/forum/attachment/download/${attachmentId}`,
           responseType: 'blob'
         })
-        console.log("获取到响应")
+       // console.log("获取到响应")
         if(response.data!== null ){
           return response.data;//直接返回的是文件
         }else{
@@ -922,6 +947,19 @@ export default {
       }catch ( error){
         console.error('获取附件失败:', error)
       }
+    },
+
+    goToSearchPage(tag){
+      const query = [tag]
+      localStorage.setItem('current',this.current)
+      this.$router.push({
+
+        name: 'SearchResult',
+        path: '/search',
+        query: {
+          tags: query
+        }
+      })
     },
 
     async handlePostLike(postId){
@@ -995,12 +1033,16 @@ export default {
 
     // 点击"确定"按钮后执行
     searchPosts() {
+      console.log("keyword:"+this.keyword)
+      console.log("tags:"+this.selectedTags)
       // 跳转到搜索结果页面，携带搜索参数
       this.$router.push({
+
+        name: 'SearchResult',
         path: '/search',
         query: {
           keyword: this.keyword,
-          tags: this.selectedTags.length > 0 ? this.selectedTags : undefined
+          tags: this.selectedTags.length > 0 ? this.selectedTags : []
         }
       })
       this.closeSelectModal()
@@ -1113,7 +1155,7 @@ export default {
         console.log('已添加图片:', validFiles.map(f => f.name));
       } catch (error) {
         console.error('图片上传失败:', error);
-        alert('部分图片上传失败，请重试');
+        //alert('部分图片上传失败，请重试');
       } finally {
         this.uploading = false;
         // 清空input的值，以便可以再次选择相同的文件
@@ -1386,11 +1428,13 @@ export default {
           }
         }
 
+        this.current = 1
+
         // 3. 发布成功后重新加载帖子列表
         await this.fetchForumPosts(this.current, this.size)
 
         // 4. 显示成功提示
-        alert('发布成功！')
+        //alert('发布成功！')
 
       } catch (error) {
         console.error('发布失败:', error)
@@ -1401,7 +1445,7 @@ export default {
           console.error('响应状态:', error.response.status)
         }
 
-        alert('发布失败，请重试')
+        //alert('发布失败，请重试')
         return // 失败时提前返回
       } finally {
         // 5. 清理数据
@@ -1544,6 +1588,14 @@ export default {
   box-shadow: 0 10px 25px rgba(37, 99, 235, 0.15);
   border-color: #93c5fd;
 }
+
+
+.post-clickable-area {
+  cursor: pointer;
+  padding: 0 0 15px 0; /* 为互动区保留空间 */
+}
+
+
 
 /* 帖子头部布局 */
 .post-header {
@@ -1715,6 +1767,8 @@ export default {
   margin-bottom: 15px;
 }
 
+
+
 .post-category {
   padding: 0.25rem 0.5rem;
   background-color: #e0e7ff;
@@ -1722,6 +1776,11 @@ export default {
   color: #4f46e5;
   border-radius: 9999px;
   font-weight: 500;
+}
+
+.post-category:hover {
+  background-color: #4f46e5 !important;
+  color: white !important;
 }
 
 /* 帖子互动区 */

@@ -131,6 +131,15 @@
               >
                 手动复盘
               </el-button>
+
+              <el-button
+                  size="small"
+                  type="success"
+                  icon="el-icon-video-play"
+                  @click="handleReplay"
+              >
+                对局回放
+              </el-button>
             </div>
 
             <div class="input-container">
@@ -526,6 +535,10 @@ const handleFileUpload = (file) => {
 // 手动复盘跳转
 const handleManualReview = () => {
   router.push('/home')
+}
+
+const handleReplay = () => {
+  router.push('/replay')
 }
 
 // 生命周期

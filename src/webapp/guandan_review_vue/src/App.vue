@@ -37,11 +37,12 @@ export default {
       return route.name === 'home' || route.name === 'setup' || route.name === 'player'
     })
     const showHeader = computed(() => {
-      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin'
+      return route.name !== 'game' && route.name !== 'MyInfo' && route.name !== 'login' && route.name !== 'home'&& route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin' && route.name !== 'Replay'
+      && route.name !== 'OnlineGame'
     })
 
     const showSidebar = computed(() => {
-      return route.name !== 'game' && route.name !== 'login' && route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin'
+      return route.name !== 'game' && route.name !== 'login' && route.name !== 'setup' && route.name !== 'player' && route.name !== 'register'&& route.name !== 'admin' && route.name !== 'Replay'
     })
 
     // 切换侧边栏收起状态
@@ -49,7 +50,7 @@ export default {
       isCollapsed.value = !isCollapsed.value;
     };
 
-    // 新增：点击外部区域收起侧边栏
+    // 点击外部区域收起侧边栏
     const handleClickOutside = (event) => {
       if (isCollapsed.value) return;
 

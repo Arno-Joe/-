@@ -22,6 +22,8 @@
       <!-- 帖子列表 -->
       <div class="posts-list" v-if="posts.length > 0">
         <div v-for="post in posts" :key="post.id" class="post-card">
+
+          <div @click="goToPostDetail(post.id)" class="post-clickable-area">
           <!-- 帖子头部 -->
           <div class="post-header">
             <div class="post-author">
@@ -31,16 +33,20 @@
                   class="author-avatar"
               >
               <div class="author-info">
-                <p class="author-name">{{ userInfo.username || '用户' }}</p>
+                <div
+                    class="author-name"
+                >
+                  {{ post.username }}
+                </div>
                 <p class="publish-time">{{ formatTime(post.createTime) }}</p>
               </div>
             </div>
           </div>
 
           <!-- 帖子标题 -->
-          <router-link :to="`/post/${post.id}`" class="post-title-link">
+          <div class="post-title-link" >
             <h2 class="post-title">{{ post.title }}</h2>
-          </router-link>
+          </div>
 
           <!-- 帖子内容预览 -->
           <div class="post-content">
@@ -58,6 +64,7 @@
                   :key="index"
                   class="post-image-item"
                   @click="previewPostImage(post.id, index)"
+                  @click.stop
               >
                 <img
                     :src="getPostImagePreview(attachment)"
@@ -77,9 +84,13 @@
                   v-for="tag in postTags[post.id]"
                   :key="tag.tagName"
                   class="post-category"
+                  @click="goToSearchPage(tag.tagName)"
+                  @click.stop
               >
                 {{ tag.tagName }}
               </span>
+          </div>
+
           </div>
 
           <!-- 帖子互动区 -->
@@ -200,8 +211,15 @@ export default {
   },
 
   mounted() {
-    if(!this.checkCurrentUser){
-      this.fetchUserPosts();
+    const routeUserId = this.$route.params.userId;
+    const currentUserId = localStorage.getItem('userId');
+    if(routeUserId !== currentUserId){
+      console.log( "currentUserId:"+  localStorage.getItem('userId'))
+
+      console .log( "routeUserId:"+ routeUserId)
+      const savedCurrent = localStorage.getItem('userCurrent');
+      const initialCurrent = savedCurrent ? parseInt(savedCurrent) : 1;
+      this.fetchUserPosts(initialCurrent);
     }else{
       this.$router.push({ name: 'MyPosts' });
     }
@@ -211,7 +229,7 @@ export default {
     '$route.params.userId'(newUserId) {
       if (newUserId) {
         this.current = 1;
-        this.fetchUserPosts();
+        this.fetchUserPosts(this.current);
       }
     }
   },
@@ -223,8 +241,11 @@ export default {
       const routeUserId = this.$route.params.userId;
       const currentUserId = localStorage.getItem('userId');
 
-      if (routeUserId && currentUserId && routeUserId === currentUserId) {
+      if ( routeUserId === currentUserId) {
         // 如果访问的是自己的用户页面，重定向到 MyPosts
+
+        console.log(" currentUID:"+ currentUserId)
+        console .log("routeUID:"+ routeUserId)
         return true;
       }
       return false;
@@ -276,12 +297,31 @@ export default {
       }
     },
 
+
+    goToPostDetail(postId) {
+      localStorage.setItem('userCurrent', this.current)
+      this.$router.push(`/post/${postId}`);
+    },
+
     // 截断内容，添加省略号
     truncateContent(content) {
       if (!content) return '';
       const maxLength = 150;
       if (content.length <= maxLength) return content;
       return content.substring(0, maxLength) + '...';
+    },
+
+    goToSearchPage(tag){
+      localStorage.setItem('userCurrent', this.current)
+      const query = [tag]
+      this.$router.push({
+
+        name: 'SearchResult',
+        path: '/search',
+        query: {
+          tags: query
+        }
+      })
     },
 
     // 获取帖子图片预览
@@ -458,20 +498,23 @@ export default {
     },
 
     // 获取用户帖子
-    async fetchUserPosts() {
+    async fetchUserPosts(initialCurrent) {
       const userId = this.$route.params.userId;
       if (!userId) {
         this.$router.push('/post-page');
         return;
       }
+      console.log("userid:"+ userId)
 
       this.loading = true;
 
       try {
         await this.fetchUserInfo(userId);
 
-        const params = {
-          current: this.current,
+        console .log("initialCurrent:"+ initialCurrent)
+
+        const param = {
+          current: 1,
           size: this.size,
           userId: userId,
           keyword: '',
@@ -481,7 +524,7 @@ export default {
           tagNames: []
         };
 
-        const response = await request.get("/api/forum/posts", { params });
+        const response = await request.get("/api/forum/posts", { params:param });
 
         if (response.code === 200) {
           this.posts = response.data.records || [];
@@ -601,7 +644,7 @@ export default {
           targetType: "POST",
         };
         await request.post("/api/forum/like", like);
-        await this.fetchUserPosts();
+        await this.fetchUserPosts(this.current);
       } catch (error) {
         console.error('点赞失败:', error);
       }
@@ -611,25 +654,26 @@ export default {
     handlePageChange(page) {
       if (page < 1 || page > this.pages) return;
       this.current = page;
-      this.fetchUserPosts();
+      this.fetchUserPosts(this.current);
     },
 
     handlePagePrevious() {
       if (this.current > 1) {
         this.current = this.current - 1;
-        this.fetchUserPosts();
+        this.fetchUserPosts(this.current);
       }
     },
 
     handlePageNext() {
       if (this.current < this.pages) {
         this.current = this.current + 1;
-        this.fetchUserPosts();
+        this.fetchUserPosts(this.current);
       }
     },
 
     // 返回上一页
     goBack() {
+      localStorage .removeItem('searchCurrent')
       this.$router.back();
     },
 
@@ -773,6 +817,11 @@ export default {
   border-color: #93c5fd;
 }
 
+.post-clickable-area {
+  cursor: pointer;
+  padding: 0 0 15px 0; /* 为互动区保留空间 */
+}
+
 /* 帖子头部布局 */
 .post-header {
   display: flex;
@@ -913,6 +962,11 @@ export default {
   color: #4f46e5;
   border-radius: 9999px;
   font-weight: 500;
+}
+
+.post-category:hover {
+  background-color: #4f46e5 !important;
+  color: white !important;
 }
 
 /* 帖子互动区 */

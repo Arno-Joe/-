@@ -11,6 +11,6 @@ public class Player {
     private String userName;
     private boolean isReady;
     private String avatar;
-    private List<String> handCards = new ArrayList<>();
     private int playCount;
+    private List<String> handCards = new ArrayList<>();
 }

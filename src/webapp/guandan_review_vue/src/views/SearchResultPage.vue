@@ -62,18 +62,45 @@
                 />
               </div>
 
+              <label class="form-label">热门标签</label>
+
               <div class="radio-group">
+
                 <label
-                    v-for="option in tagOptions"
-                    :key="option.value"
-                    class="radio-item"
+                    v-for="option in hotTagOptions"
+                    :key="option.id"
+                    class="radio-item tooltip-container"
                 >
                   <input
                       type="checkbox"
-                      v-model="searchTags"
-                      :value="option.value"
+                      v-model="selectedTags"
+                      :value="option.tagName"
                   />
-                  <span>{{ option.label }}</span>
+                  <span>{{ option.tagName}}</span>
+                  <span class="tooltip-text" v-if="option.description">
+               {{ option.description }}
+              </span>
+                </label>
+              </div>
+
+              <label class="form-label">选择tag</label>
+
+              <div class="radio-group">
+
+                <label
+                    v-for="option in myTagOptions"
+                    :key="option.id"
+                    class="radio-item tooltip-container"
+                >
+                  <input
+                      type="checkbox"
+                      v-model="selectedTags"
+                      :value="option.tagName"
+                  />
+                  <span>{{ option.tagName}}</span>
+                  <span class="tooltip-text" v-if="option.description">
+               {{ option.description }}
+              </span>
                 </label>
               </div>
 
@@ -90,6 +117,7 @@
       <!-- 帖子列表 -->
       <div class="posts-list" v-if="forumPosts.length > 0">
         <div v-for="post in forumPosts" :key="post.id" class="post-card">
+          <div @click="goToPostDetail(post.id)" class="post-clickable-area">
           <!-- 帖子头部 -->
           <div class="post-header">
             <div class="post-author">
@@ -99,25 +127,27 @@
                   class="author-avatar"
               >
               <div class="author-info">
-                <router-link
-                    :to="`/user/${post.userId}/posts`"
+                <div
                     class="author-name"
+                    @click="goToUserPosts(post.userId)"
+                    @click.stop
                 >
                   {{ post.username }}
-                </router-link>
+                </div>
                 <p class="publish-time">{{ post.createTime }}</p>
               </div>
             </div>
           </div>
 
 
-          <router-link :to="`/post/${post.id}`" class="post-title-link">
+
+          <div class="post-title-link" >
             <!-- 帖子标题 - 高亮关键词 -->
             <h2 class="post-title">
               <span v-if="keyword" v-html="highlightText(post.title, keyword)"></span>
               <span v-else>{{ post.title }}</span>
             </h2>
-          </router-link>
+          </div>
 
 
           <!-- 帖子内容预览 - 高亮关键词 -->
@@ -137,6 +167,7 @@
                   :key="index"
                   class="post-image-item"
                   @click="previewPostImage(post.id, index)"
+                  @click.stop
               >
                 <img
                     :src="getPostImagePreview(attachment)"
@@ -160,6 +191,8 @@
             >
               {{ tag.tagName }}
             </span>
+          </div>
+
           </div>
 
           <!-- 帖子互动区 -->
@@ -256,7 +289,7 @@ export default {
       forumLiked: {},
       forumPostsAttachments:{},
       current: 1,
-      size: 10,
+      size: 5,
       total: 0,
       pages: 0,
       keyword: '',
@@ -265,6 +298,9 @@ export default {
       searchTags: [],
       showSearchModal: false,
       loading: false,
+      hotTagOptions: [],
+      myTagOptions: [],
+      tagCount: 8,
       tagOptions: [
         { label: '技巧分享', value: '技巧分享' },
         { label: '搭档配合', value: '搭档配合' },
@@ -286,7 +322,9 @@ export default {
 
   mounted() {
     this.loadSearchParams()
-    this.fetchSearchResults()
+    const savedCurrent = localStorage.getItem('searchCurrent');
+    const initialCurrent = savedCurrent ? parseInt(savedCurrent) : 1;
+    this.fetchSearchResults(initialCurrent)
   },
 
   computed: {
@@ -328,11 +366,14 @@ export default {
     },
 
     // 获取搜索结果
-    async fetchSearchResults() {
+    async fetchSearchResults(initialCurrent) {
       this.loading = true
       try {
+
+
+
         const reqs = {
-          current: this.current,
+          current: initialCurrent,
           size: this.size,
           keyword: this.keyword,
           postType: "",
@@ -359,6 +400,8 @@ export default {
             this.forumLiked[post.id] = await this.checkPostLike(post.id)
             this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id)
           }
+          this.myTagOptions = await this.getCreatedTags()
+          this.hotTagOptions = await this.getHotTags(this.tagCount)
         }
       } catch (error) {
         console.error('搜索失败:', error)
@@ -366,6 +409,36 @@ export default {
         this.total = 0
       } finally {
         this.loading = false
+      }
+    },
+
+    async getCreatedTags(){
+      try{
+
+        const response = await request.get('/api/forum/tags');
+        if(response.code === 200){
+          return response.data;
+        }
+      }catch ( error){
+        console.error('获取创建的tag失败:', error)
+        return ["未知tag"];
+      }
+    },
+
+    async getHotTags(count){
+      try{
+
+        const myParams = {
+          limit:count
+        }
+
+        const response = await request.get('/api/forum/tags/hot',{params:myParams});
+        if(response.code === 200){
+          return response.data;
+        }
+      }catch ( error){
+        console.error('获取创建的tag失败:', error)
+        return ["未知tag"];
       }
     },
 
@@ -442,6 +515,16 @@ export default {
       }
     },
 
+    goToUserPosts(userId) {
+      localStorage.setItem('searchCurrent', this.current)
+      this.$router.push(`/user/${userId}/posts`);
+    },
+
+    goToPostDetail(postId) {
+      localStorage.setItem('searchCurrent', this.current)
+      this.$router.push(`/post/${postId}`);
+    },
+
     // 获取帖子标签
     async getPostTags(postId) {
       try {
@@ -499,25 +582,26 @@ export default {
     handlePageChange(page) {
       if (page < 1 || page > this.pages) return
       this.current = page
-      this.fetchSearchResults()
+      this.fetchSearchResults(this.current)
     },
 
     handlePagePrevious() {
       if (this.current > 1) {
         this.current = this.current - 1
-        this.fetchSearchResults()
+        this.fetchSearchResults(this.current)
       }
     },
 
     handlePageNext() {
       if (this.current < this.pages) {
         this.current = this.current + 1
-        this.fetchSearchResults()
+        this.fetchSearchResults(this.current)
       }
     },
 
     // 返回论坛首页
     goBack() {
+      localStorage.removeItem('searchCurrent')
       this.$router.push('/post-page')
     },
 
@@ -529,25 +613,25 @@ export default {
     // 关闭搜索模态框
     closeSearchModal() {
       this.showSearchModal = false
+      this.searchKeyword = ''
+      this.selectedTags = []
+
     },
 
     // 执行搜索
     performSearch() {
-      this.keyword = this.searchKeyword
-      this.selectedTags = [...this.searchTags]
-      this.current = 1
 
       // 更新URL参数
       this.$router.push({
         path: '/search',
         query: {
-          keyword: this.keyword,
-          tags: this.selectedTags.length > 0 ? this.selectedTags : undefined
+          keyword: this.searchKeyword,
+          tags: this.selectedTags.length > 0 ? this.selectedTags : []
         }
       })
 
       this.closeSearchModal()
-      this.fetchSearchResults()
+      this.fetchSearchResults(this.current)
     },
 
     // 获取内容预览（截取前150个字符）
@@ -748,7 +832,7 @@ export default {
     '$route.query': {
       handler() {
         this.loadSearchParams()
-        this.fetchSearchResults()
+        this.fetchSearchResults(this.current)
       },
       deep: true,
       immediate: false
@@ -985,6 +1069,11 @@ export default {
   .post-card {
     padding: 20px;
   }
+}
+
+.post-clickable-area {
+  cursor: pointer;
+  padding: 0 0 15px 0; /* 为互动区保留空间 */
 }
 
 /* 复用原有的模态框和帖子样式 */
@@ -1261,6 +1350,9 @@ export default {
   color: white;
   border-color: transparent;
 }
+.pagination-btn.active:hover {
+  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+}
 
 .pagination-btn:disabled {
   opacity: 0.5;
@@ -1407,6 +1499,37 @@ export default {
 
 .radio-item:hover {
   background: #e5e7eb;
+}
+
+
+.tooltip-container {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip-text {
+  visibility: hidden;
+  width: 200px;
+  background-color: rgba(51, 51, 51, 0.9);  /* 使用半透明背景 */
+  color: #fff;
+  text-align: center;
+  border-radius: 6px;
+  padding: 8px;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.3s, visibility 0.3s;
+  font-size: 14px;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.tooltip-container:hover .tooltip-text {
+  visibility: visible;
+  opacity: 1;
 }
 
 .form-actions {
