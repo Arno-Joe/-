@@ -167,10 +167,11 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         String actualFilePath = filePath.replace(fileAccessPrefix, "");
         Path path = Paths.get(uploadPath, actualFilePath);
         UrlResource resource = new UrlResource(path.toUri());
+        String type = MediaType.APPLICATION_OCTET_STREAM_VALUE;
         if (resource.exists()) {
             String encodedDisposition = FileNameEncodeUtils.encodeDisposition("inline", inputSource.getSourceName());
             return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .contentType(MediaType.parseMediaType(type))
                     .header(HttpHeaders.CONTENT_DISPOSITION, encodedDisposition)
                     .body(resource);
         } else {
@@ -250,5 +251,28 @@ public class InputSourceServiceImpl extends ServiceImpl<InputSourceMapper, Input
         updateWrapper.eq(InputSource::getConversationId, conversationId)
                 .set(InputSource::getIsDeleted, 1);
         baseMapper.update(null, updateWrapper);
+    }
+
+    private String getFileType(String sourceName) {
+        if (sourceName != null && sourceName.contains(".")) {
+            int lastDotIndex = sourceName.lastIndexOf(".");
+            String extension = sourceName.substring(lastDotIndex + 1).toLowerCase();
+            switch (extension) {
+                case "txt":
+                    return "text/plain";
+                case "json":
+                    return "application/json";
+                case "pdf":
+                    return "application/pdf";
+                case "jpg":
+                case "jpeg":
+                    return "image/jpeg";
+                case "png":
+                    return "image/png";
+                default:
+                    return "application/octet-stream";
+            }
+        }
+        return "application/octet-stream";
     }
 }
