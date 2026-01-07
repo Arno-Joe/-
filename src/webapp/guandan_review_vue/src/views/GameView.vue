@@ -720,85 +720,92 @@ export default {
       }
     }
 
-
-
     function playCards() {
-      if (selectedCards.value.size === 0) {
-        showAlert('请选择要出的牌！')
-        return
-      }
+          if (selectedCards.value.size === 0) {
+            showAlert('请选择要出的牌！')
+            return
+          }
 
-      if (!isRightType.value) {
-        showAlert('当前出牌不符合规则（牌型不对或管不上上家）！');
-        return;
-      }
+          if (!isRightType.value) {
+            showAlert('当前出牌不符合规则（牌型不对或管不上上家）！');
+            return;
+          }
 
-      const currentPlayerHand = getCurrentPlayerHand()
-      const cards = Array.from(selectedCards.value)
-          .sort((a, b) => a - b)
-          .map(index => currentPlayerHand[index])
+          const currentPlayerHand = getCurrentPlayerHand()
+          const cards = Array.from(selectedCards.value)
+              .sort((a, b) => a - b)
+              .map(index => currentPlayerHand[index])
 
-      const cardType = identifyCardType(cards)
-      if(cardType === '未知'){
-        showAlert('请选择正确的牌型！');
-        return;
-      }
+          const cardType = identifyCardType(cards)
+          if(cardType === '未知'){
+            showAlert('请选择正确的牌型！');
+            return;
+          }
 
-      currentCardType.value = cardType;
-      lastShotPlayer.value = currentPlayer.value;
+          currentCardType.value = cardType;
+          lastShotPlayer.value = currentPlayer.value;
 
-      const actionRecord = {
-        index: stepCounter.value++,       // 序号：全局第几手
-        timestamp: Date.now(),            // 精确时间戳
-        player: currentPlayer.value,      // 玩家代号 'me', 'next' 等
-        action: 'play',                   // 动作类型
-        cardType: cardType,               // 牌型
-        // 只存牌的核心数据(suit, rank)，去除 displayText 等UI字段以精简数据
-        cards: cards.map(c => ({ suit: c.suit, rank: c.rank })),
-        text: lastCards(cards)            // 用于界面显示的文本缓存
-      }
+          const actionRecord = {
+            index: stepCounter.value++,
+            timestamp: Date.now(),
+            player: currentPlayer.value,
+            action: 'play',
+            cardType: cardType,
+            cards: cards.map(c => ({ suit: c.suit, rank: c.rank })),
+            text: lastCards(cards)
+          }
 
-      playHistory.value.push(actionRecord)
+          playHistory.value.push(actionRecord)
 
-      lastCardValue.value = cards;
-      LastCard.value = actionRecord.text;
+          lastCardValue.value = cards;
+          LastCard.value = actionRecord.text;
 
-      removeCardsFromPlayer(currentPlayer.value, cards)
+          removeCardsFromPlayer(currentPlayer.value, cards)
 
-      if (getHandCount(currentPlayer.value) === 0) {
-        if (!finishOrder.value.includes(currentPlayer.value)) {
-          finishOrder.value.push(currentPlayer.value)
-        }
-      }
+          if (getHandCount(currentPlayer.value) === 0) {
+            if (!finishOrder.value.includes(currentPlayer.value)) {
+              finishOrder.value.push(currentPlayer.value)
+            }
+          }
 
-      selectedCards.value.clear()
-      passes.value = 0;
-      PrePlayer.value = currentPlayer.value;
-      preCardType.value = currentCardType.value;
+          selectedCards.value.clear()
+          passes.value = 0;
+          PrePlayer.value = currentPlayer.value;
+          preCardType.value = currentCardType.value;
 
-      const activePlayers = ['me', 'next', 'opposite', 'previous'].filter(p => getHandCount(p) > 0);
+          const teamMy = ['me', 'opposite'];
+          const teamOther = ['next', 'previous'];
 
-      if (activePlayers.length <= 1) {
-        isGameOver.value = true;
+          const isMyTeamDone = teamMy.every(p => finishOrder.value.includes(p));
+          const isOtherTeamDone = teamOther.every(p => finishOrder.value.includes(p));
 
-        saveGameState();
+          const activePlayers = ['me', 'next', 'opposite', 'previous'].filter(p => getHandCount(p) > 0);
 
-        setTimeout(() => {
-          showAlert('对局结束！\n场上仅剩一名玩家。\n您可以点击“完成对局”下载数据，或点击“结束游戏”退出。', '游戏结束');
-        }, 100);
+          if (isMyTeamDone || isOtherTeamDone || activePlayers.length <= 1) {
+            isGameOver.value = true;
+            saveGameState();
 
-        return;
-      }
+            let winMsg = '场上仅剩一名玩家。';
+            if (isMyTeamDone) winMsg = '恭喜！我方阵营（我与对家）已全部出完手牌，获得胜利！';
+            else if (isOtherTeamDone) winMsg = '对方阵营（上家与下家）已全部出完手牌，获得胜利。';
 
-      const nextPlayer = findNextActivePlayer(currentPlayer.value);
+            setTimeout(() => {
+              showAlert(`对局结束！\n${winMsg}\n您可以点击“完成对局”下载数据，或点击“结束游戏”退出。`, '游戏结束');
+            }, 100);
 
-      if (nextPlayer) {
-        currentPlayer.value = nextPlayer;
-      } else {
-        endGame();
-      }
+            return;
+          }
 
-      saveGameState();
+
+          const nextPlayer = findNextActivePlayer(currentPlayer.value);
+
+          if (nextPlayer) {
+            currentPlayer.value = nextPlayer;
+          } else {
+            endGame();
+          }
+
+          saveGameState();
     }
 
     function lastCards(cards) {
@@ -1120,6 +1127,8 @@ export default {
       };
 
       const matchData = {
+        __dataType: 'guandan_match_data',
+        __format: 'special_guandan_format',
         meta: {
           version: "2.0",
           gameId: `GD_${Date.now()}`,
