@@ -22,58 +22,58 @@
         <div v-for="post in posts" :key="post.id" class="post-card">
 
           <div @click="goToPostDetail(post.id)" class="post-clickable-area">
-          <!-- 帖子头部 -->
-          <div class="post-header">
-            <div class="post-author">
-              <img
-                  :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
-                  alt="作者头像"
-                  class="author-avatar"
-              >
-              <div class="author-info">
-                <p class="author-name">{{ userInfo.username || '我' }}</p>
-                <p class="publish-time">{{ formatTime(post.createTime) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 帖子标题 -->
-          <div class="post-title-link" >
-            <h2 class="post-title">{{ post.title }}</h2>
-          </div>
-
-          <!-- 帖子内容预览 -->
-          <div class="post-content">
-            {{ truncateContent(post.content) }}
-          </div>
-
-          <!-- 帖子图片预览 -->
-          <div
-              class="post-images-preview"
-              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
-          >
-            <div class="post-images-grid">
-              <div
-                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
-                  :key="index"
-                  class="post-image-item"
-                  @click="previewPostImage(post.id, index)"
-                  @click.stop
-              >
+            <!-- 帖子头部 -->
+            <div class="post-header">
+              <div class="post-author">
                 <img
-                    :src="getPostImagePreview(attachment)"
-                    alt="帖子图片"
-                    class="post-image-thumbnail"
-                />
-                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
-                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                    :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
+                    alt="作者头像"
+                    class="author-avatar"
+                >
+                <div class="author-info">
+                  <p class="author-name">{{ userInfo.username || '我' }}</p>
+                  <p class="publish-time">{{ formatTime(post.createTime) }}</p>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- 帖子标签 -->
-          <div class="post-tags" v-if="postTags[post.id] && postTags[post.id].length > 0">
+            <!-- 帖子标题 -->
+            <div class="post-title-link" >
+              <h2 class="post-title">{{ post.title }}</h2>
+            </div>
+
+            <!-- 帖子内容预览 -->
+            <div class="post-content">
+              {{ truncateContent(post.content) }}
+            </div>
+
+            <!-- 帖子图片预览 -->
+            <div
+                class="post-images-preview"
+                v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+            >
+              <div class="post-images-grid">
+                <div
+                    v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                    :key="index"
+                    class="post-image-item"
+                    @click="previewPostImage(post.id, index)"
+                    @click.stop
+                >
+                  <img
+                      :src="getPostImagePreview(attachment)"
+                      alt="帖子图片"
+                      class="post-image-thumbnail"
+                  />
+                  <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                    +{{ forumPostsAttachments[post.id].length - 3 }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 帖子标签 -->
+            <div class="post-tags" v-if="postTags[post.id] && postTags[post.id].length > 0">
               <span
                   v-for="tag in postTags[post.id]"
                   :key="tag.tagName"
@@ -83,7 +83,7 @@
               >
                 {{ tag.tagName }}
               </span>
-          </div>
+            </div>
 
           </div>
 
@@ -434,67 +434,68 @@
               ></textarea>
             </div>
 
-              <!-- 修改更新模态框中的图片上传部分 -->
-              <div class="image-upload-section">
-                <label class="form-label">帖子图片</label>
+            <!-- 修改更新模态框中的图片上传部分 -->
+            <div class="image-upload-section">
+              <label class="form-label">帖子图片</label>
 
-                <!-- 图片上传按钮 -->
-                <div class="image-upload-area" @click="triggerImageUploadForUpdate">
-                  <div class="upload-placeholder" v-if="postedImages.length === 0">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="upload-icon" viewBox="0 0 20 20" fill="currentColor">
-                      <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
-                    </svg>
-                    <span class="upload-text">点击上传图片</span>
-                    <span class="upload-hint">支持 JPG、PNG 格式，单张不超过 5MB</span>
-                  </div>
-                  <div class="upload-count" v-else>
-                    <span>已上传 {{ postedImages.length }} 张图片</span>
-                    <button type="button" class="add-more-btn" @click.stop="triggerImageUploadForUpdate">
-                      继续添加
-                    </button>
-                  </div>
+              <!-- 图片上传按钮 -->
+              <div class="image-upload-area" @click="triggerImageUploadForUpdate">
+                <div class="upload-placeholder" v-if="postedImages.length === 0">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="upload-icon" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                  </svg>
+                  <span class="upload-text">点击上传图片</span>
+                  <span class="upload-hint">支持 JPG、PNG 格式，单张不超过 5MB</span>
                 </div>
-
-                <!-- 图片预览区 -->
-                <div class="image-preview-grid" v-if="postedImages.length > 0">
-                  <div
-                      v-for="(image, index) in postedImages"
-                      :key="index"
-                      class="image-preview-item"
-                  >
-                    <div class="image-preview">
-                      <img
-                          :src="getImagePreview(image)"
-                          alt="图片预览"
-                          class="preview-image"
-                          @click="previewLargeImage(index)"
-                      />
-                      <button
-                          type="button"
-                          class="remove-image-btn"
-                          @click="removeImageForUpdate(index)"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="remove-icon" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                        </svg>
-                      </button>
-                      <span v-if="image.isExisting" class="existing-badge">已存在</span>
-                    </div>
-                    <div class="image-name" :title="image.name">
-                      {{ truncateFileName(image.name) }}
-                    </div>
-                    <div class="image-size">
-                      {{ formatFileSize(image.size) }}
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 按钮组 -->
-                <div class="form-actions">
-                  <button type="button" class="btn-cancel" @click="closeUpdateModal">取消</button>
-                  <button type="button" class="btn-save" @click="handlePostedUpdate(updatingPost)">保存</button>
+                <div class="upload-count" v-else>
+                  <span>已上传 {{ postedImages.length }} 张图片</span>
+                  <button type="button" class="add-more-btn" @click.stop="triggerImageUploadForUpdate">
+                    继续添加
+                  </button>
                 </div>
               </div>
+
+              <!-- 图片预览区 -->
+              <div class="image-preview-grid" v-if="postedImages.length > 0">
+                <div
+                    v-for="(image, index) in postedImages"
+                    :key="index"
+                    class="image-preview-item"
+                >
+                  <div class="image-preview">
+                    <img
+                        :src="getImagePreview(image)"
+                        alt="图片预览"
+                        class="preview-image"
+                        @click="previewLargeImage(index)"
+                    />
+                    <button
+                        type="button"
+                        class="remove-image-btn"
+                        @click="removeImageForUpdate(index)"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="remove-icon" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                    <span v-if="image.isExisting" class="existing-badge">已存在</span>
+                  </div>
+                  <div class="image-name" :title="image.name">
+                    {{ truncateFileName(image.name) }}
+                  </div>
+                  <div class="image-size">
+                    {{ formatFileSize(image.size) }}
+                  </div>
+                </div>
+              </div>
+
+
+              <!-- 按钮组 -->
+              <div class="form-actions">
+                <button type="button" class="btn-cancel" @click="closeUpdateModal">取消</button>
+                <button type="button" class="btn-save" @click="handlePostedUpdate(updatingPost)">保存</button>
+              </div>
+            </div>
           </form>
         </div>
       </div>
@@ -550,6 +551,7 @@
 
 <script>
 import request from '../utils/request'
+import {ElMessage} from "element-plus";
 
 export default {
   name: 'MyPostsPage',
@@ -620,6 +622,140 @@ export default {
   },
 
   methods: {
+
+
+// 触发文件上传
+    triggerFileUpload() {
+      if (this.postFiles.length >= this.maxFileCount) {
+        alert(`最多只能上传 ${this.maxFileCount} 个文件`);
+        return;
+      }
+
+      this.$refs.fileInput.click();
+    },
+
+    // 新增方法：上传文件到单独的接口
+    async uploadFiles(postId) {
+      if (this.postFiles.length === 0) return;
+
+      console.log("开始上传 JSON 文件，数量:", this.postFiles.length);
+      this.uploading = true;
+
+      try {
+        // 假设文件上传接口为: POST /api/forum/attachment/upload/{postId}
+        // 或者根据实际接口调整
+        const formData = new FormData();
+        for (const fileInfo of this.postFiles) {
+          formData.append('files', fileInfo.file);
+        }
+        const uploadUrl = `/api/forum/attachments/${postId}`;
+
+        try{
+          const response = await request.post(uploadUrl, formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data'
+            }
+          });
+        }catch ( error){
+          console.error('文件上传过程中出错:', error);
+        }
+
+        console.log('所有文件上传完成');
+
+      } catch (error) {
+        console.error('文件上传过程中出错:', error);
+        alert('帖子发布成功，但部分文件上传失败');
+      } finally {
+        this.uploading = false;
+      }
+    },
+
+
+
+// 移除文件
+    removeFile(index) {
+      this.postFiles.splice(index, 1);
+    },
+
+
+// 清理文件预览URL的方法
+    cleanupFilePreviews() {
+      // 清空数组
+      this.filePreviews = [];
+    },
+
+    async getPostFiles(postId){
+      try{
+        const response = await request.get(`/api/forum/attachments/post/${postId}`);
+        if(response.code === 200 && response.data !== null){
+          // 过滤出JSON文件
+          const files = response.data.filter(attachment =>
+              attachment.fileType === 'application/json' ||
+              attachment.fileName?.endsWith('.json')
+          );
+
+          if(files.length > 0){
+            return files.map(file => ({
+              id: file.id,
+              name: file.fileName,
+              fileName: file.fileName,
+              size: file.fileSize,
+              fileSize: file.fileSize,
+              url: import.meta.env.VITE_API_BASE_URL + file.fileUrl,
+              type: file.fileType
+            }));
+          }
+        }
+        return [];
+      }catch ( error){
+        console.error('获取帖子文件失败:', error)
+        return [];
+      }
+    },
+    /*
+        downloadFile(file) {
+          if (!file.url) {
+            console.error('文件URL不存在');
+            return;
+          }
+
+          // 创建临时a标签下载
+          const link = document.createElement('a');
+          link.href = file.url;
+          link.download = file.name || file.fileName || 'download.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // 或者使用fetch方式下载（如果需要处理认证）
+          // this.downloadFileWithFetch(file);
+        },
+
+        // 如果URL不是绝对路径，转换为绝对路径
+        getFileUrl(url) {
+          if (!url) return '';
+          if (url.startsWith('http')) return url;
+          return import.meta.env.VITE_API_BASE_URL + url;
+        },*/
+    async downloadFile  (attachmentId,fileName) {
+      try {
+        const response = await request({
+          method: 'GET',
+          url: `/api/forum/attachment/download/${attachmentId}`,
+          responseType: 'blob'
+        })
+        const url = window.URL.createObjectURL(new Blob([response.data]))
+        const link = document.createElement('a')
+        link.href = url
+        link.setAttribute('download', fileName)
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        window.URL.revokeObjectURL(url)
+      } catch (error) {
+        ElMessage.error('文件下载失败：' + (error.message || '网络错误'))
+      }
+    },
     getAvatar(avatar) {
       if (!avatar) return '';
       return import.meta.env.VITE_API_BASE_URL + avatar;
@@ -914,6 +1050,7 @@ export default {
             this.postTags[post.id] = await this.getPostTags(post.id);
             this.forumLiked[post.id] = await this.checkPostLike(post.id);
             this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id);
+            this.forumPostsFiles[post.id] = await this.getPostFiles(post.id)
           }
         }
       } catch (error) {
@@ -1106,44 +1243,44 @@ export default {
 
 
 
-              console.log("开始上传图片，数量:", this.postedImages.length)
-              this.uploading = true
+            console.log("开始上传图片，数量:", this.postedImages.length)
+            this.uploading = true
 
-              try {
-                const formData = new FormData()
-                this.postedImages.forEach((image, index) => {
-                  const file = image.file || image
-                  if (file) {
-                    formData.append('files', file)
-                  }
-                })
-
-                console.log("FormData创建完成，准备上传...")
-                const uploadUrl = `/api/forum/attachments/${postId}`
-                console.log("上传URL:", uploadUrl)
-
-                const imageResponse = await request.post(uploadUrl, formData, {
-                  headers: {
-                    'Content-Type': 'multipart/form-data'
-                  }
-                })
-
-                if (imageResponse.code !== 200) {
-                  console.error("图片上传失败:", imageResponse.data)
+            try {
+              const formData = new FormData()
+              this.postedImages.forEach((image, index) => {
+                const file = image.file || image
+                if (file) {
+                  formData.append('files', file)
                 }
+              })
 
-                if (imageResponse && imageResponse.code === 200) {
-                  console.log('所有图片上传成功')
-                } else {
-                  console.warn('图片上传可能存在问题:', imageResponse)
+              console.log("FormData创建完成，准备上传...")
+              const uploadUrl = `/api/forum/attachments/${postId}`
+              console.log("上传URL:", uploadUrl)
+
+              const imageResponse = await request.post(uploadUrl, formData, {
+                headers: {
+                  'Content-Type': 'multipart/form-data'
                 }
+              })
 
-              } catch (uploadError) {
-                console.error('图片上传失败:', uploadError)
-                alert('帖子发布成功，但部分图片上传失败')
-              } finally {
-                this.uploading = false
+              if (imageResponse.code !== 200) {
+                console.error("图片上传失败:", imageResponse.data)
               }
+
+              if (imageResponse && imageResponse.code === 200) {
+                console.log('所有图片上传成功')
+              } else {
+                console.warn('图片上传可能存在问题:', imageResponse)
+              }
+
+            } catch (uploadError) {
+              console.error('图片上传失败:', uploadError)
+              alert('帖子发布成功，但部分图片上传失败')
+            } finally {
+              this.uploading = false
+            }
 
           }catch (error){
             console.error('图片删除失败:', error);

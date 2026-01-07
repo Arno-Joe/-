@@ -267,7 +267,7 @@ export default {
   mounted() {
     this.fetchPostDetail()
     // 模拟增加浏览量
-   // this.incrementViewCount()
+    // this.incrementViewCount()
   },
 
   methods: {
@@ -297,14 +297,14 @@ export default {
         this.commentCount = response.data.commentCount
 
         const isLiked = {
-            targetId: postId,
-            targetType: "POST"
+          targetId: postId,
+          targetType: "POST"
         }
 
-         const likeResponse = await request.get('/api/forum/like/check', {params:
-           isLiked
-         })
-         this.isLiked = likeResponse.data
+        const likeResponse = await request.get('/api/forum/like/check', {params:
+          isLiked
+        })
+        this.isLiked = likeResponse.data
 
 
         await this.fetchComments()
@@ -620,8 +620,8 @@ export default {
 
 
         const response = await request.post("/api/forum/like", like);
-       // await this.fetchPostDetail()
-       const  postId = this.post.id
+        // await this.fetchPostDetail()
+        const  postId = this.post.id
         const isLiked = {
           targetId: postId,
           targetType: "POST"
