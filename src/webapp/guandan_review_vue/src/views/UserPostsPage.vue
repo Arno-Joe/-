@@ -24,62 +24,62 @@
         <div v-for="post in posts" :key="post.id" class="post-card">
 
           <div @click="goToPostDetail(post.id)" class="post-clickable-area">
-          <!-- 帖子头部 -->
-          <div class="post-header">
-            <div class="post-author">
-              <img
-                  :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
-                  alt="作者头像"
-                  class="author-avatar"
-              >
-              <div class="author-info">
-                <div
-                    class="author-name"
-                >
-                  {{ post.username }}
-                </div>
-                <p class="publish-time">{{ formatTime(post.createTime) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 帖子标题 -->
-          <div class="post-title-link" >
-            <h2 class="post-title">{{ post.title }}</h2>
-          </div>
-
-          <!-- 帖子内容预览 -->
-          <div class="post-content">
-            {{ truncateContent(post.content) }}
-          </div>
-
-          <!-- 帖子图片预览 -->
-          <div
-              class="post-images-preview"
-              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
-          >
-            <div class="post-images-grid">
-              <div
-                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
-                  :key="index"
-                  class="post-image-item"
-                  @click="previewPostImage(post.id, index)"
-                  @click.stop
-              >
+            <!-- 帖子头部 -->
+            <div class="post-header">
+              <div class="post-author">
                 <img
-                    :src="getPostImagePreview(attachment)"
-                    alt="帖子图片"
-                    class="post-image-thumbnail"
-                />
-                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
-                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                    :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
+                    alt="作者头像"
+                    class="author-avatar"
+                >
+                <div class="author-info">
+                  <div
+                      class="author-name"
+                  >
+                    {{ post.username }}
+                  </div>
+                  <p class="publish-time">{{ formatTime(post.createTime) }}</p>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- 帖子标签 -->
-          <div class="post-tags" v-if="postTags[post.id] && postTags[post.id].length > 0">
+            <!-- 帖子标题 -->
+            <div class="post-title-link" >
+              <h2 class="post-title">{{ post.title }}</h2>
+            </div>
+
+            <!-- 帖子内容预览 -->
+            <div class="post-content">
+              {{ truncateContent(post.content) }}
+            </div>
+
+            <!-- 帖子图片预览 -->
+            <div
+                class="post-images-preview"
+                v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+            >
+              <div class="post-images-grid">
+                <div
+                    v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                    :key="index"
+                    class="post-image-item"
+                    @click="previewPostImage(post.id, index)"
+                    @click.stop
+                >
+                  <img
+                      :src="getPostImagePreview(attachment)"
+                      alt="帖子图片"
+                      class="post-image-thumbnail"
+                  />
+                  <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                    +{{ forumPostsAttachments[post.id].length - 3 }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 帖子标签 -->
+            <div class="post-tags" v-if="postTags[post.id] && postTags[post.id].length > 0">
               <span
                   v-for="tag in postTags[post.id]"
                   :key="tag.tagName"
@@ -89,7 +89,7 @@
               >
                 {{ tag.tagName }}
               </span>
-          </div>
+            </div>
 
           </div>
 
@@ -214,9 +214,6 @@ export default {
     const routeUserId = this.$route.params.userId;
     const currentUserId = localStorage.getItem('userId');
     if(routeUserId !== currentUserId){
-      console.log( "currentUserId:"+  localStorage.getItem('userId'))
-
-      console .log( "routeUserId:"+ routeUserId)
       const savedCurrent = localStorage.getItem('userCurrent');
       const initialCurrent = savedCurrent ? parseInt(savedCurrent) : 1;
       this.fetchUserPosts(initialCurrent);
@@ -514,7 +511,7 @@ export default {
         console .log("initialCurrent:"+ initialCurrent)
 
         const param = {
-          current: 1,
+          current: initialCurrent,
           size: this.size,
           userId: userId,
           keyword: '',
@@ -654,12 +651,14 @@ export default {
     handlePageChange(page) {
       if (page < 1 || page > this.pages) return;
       this.current = page;
+
       this.fetchUserPosts(this.current);
     },
 
     handlePagePrevious() {
       if (this.current > 1) {
         this.current = this.current - 1;
+
         this.fetchUserPosts(this.current);
       }
     },
@@ -667,6 +666,7 @@ export default {
     handlePageNext() {
       if (this.current < this.pages) {
         this.current = this.current + 1;
+
         this.fetchUserPosts(this.current);
       }
     },

@@ -118,71 +118,71 @@
       <div class="posts-list" v-if="forumPosts.length > 0">
         <div v-for="post in forumPosts" :key="post.id" class="post-card">
           <div @click="goToPostDetail(post.id)" class="post-clickable-area">
-          <!-- 帖子头部 -->
-          <div class="post-header">
-            <div class="post-author">
-              <img
-                  :src="post.avatar  || 'https://picsum.photos/200/200?random=' + post.id"
-                  alt="作者头像"
-                  class="author-avatar"
-              >
-              <div class="author-info">
+            <!-- 帖子头部 -->
+            <div class="post-header">
+              <div class="post-author">
+                <img
+                    :src="post.avatar  || 'https://picsum.photos/200/200?random=' + post.id"
+                    alt="作者头像"
+                    class="author-avatar"
+                >
+                <div class="author-info">
+                  <div
+                      class="author-name"
+                      @click="goToUserPosts(post.userId)"
+                      @click.stop
+                  >
+                    {{ post.username }}
+                  </div>
+                  <p class="publish-time">{{ post.createTime }}</p>
+                </div>
+              </div>
+            </div>
+
+
+
+            <div class="post-title-link" >
+              <!-- 帖子标题 - 高亮关键词 -->
+              <h2 class="post-title">
+                <span v-if="keyword" v-html="highlightText(post.title, keyword)"></span>
+                <span v-else>{{ post.title }}</span>
+              </h2>
+            </div>
+
+
+            <!-- 帖子内容预览 - 高亮关键词 -->
+            <div class="post-content">
+              <span v-if="keyword" v-html="highlightText(getContentPreview(post.content), keyword)"></span>
+              <span v-else>{{ getContentPreview(post.content) }}</span>
+            </div>
+
+
+            <div
+                class="post-images-preview"
+                v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+            >
+              <div class="post-images-grid">
                 <div
-                    class="author-name"
-                    @click="goToUserPosts(post.userId)"
+                    v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                    :key="index"
+                    class="post-image-item"
+                    @click="previewPostImage(post.id, index)"
                     @click.stop
                 >
-                  {{ post.username }}
-                </div>
-                <p class="publish-time">{{ post.createTime }}</p>
-              </div>
-            </div>
-          </div>
-
-
-
-          <div class="post-title-link" >
-            <!-- 帖子标题 - 高亮关键词 -->
-            <h2 class="post-title">
-              <span v-if="keyword" v-html="highlightText(post.title, keyword)"></span>
-              <span v-else>{{ post.title }}</span>
-            </h2>
-          </div>
-
-
-          <!-- 帖子内容预览 - 高亮关键词 -->
-          <div class="post-content">
-            <span v-if="keyword" v-html="highlightText(getContentPreview(post.content), keyword)"></span>
-            <span v-else>{{ getContentPreview(post.content) }}</span>
-          </div>
-
-
-          <div
-              class="post-images-preview"
-              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
-          >
-            <div class="post-images-grid">
-              <div
-                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
-                  :key="index"
-                  class="post-image-item"
-                  @click="previewPostImage(post.id, index)"
-                  @click.stop
-              >
-                <img
-                    :src="getPostImagePreview(attachment)"
-                    alt="帖子图片"
-                    class="post-image-thumbnail"
-                />
-                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
-                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                  <img
+                      :src="getPostImagePreview(attachment)"
+                      alt="帖子图片"
+                      class="post-image-thumbnail"
+                  />
+                  <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                    +{{ forumPostsAttachments[post.id].length - 3 }}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- 帖子标签 -->
-          <div class="post-tags" v-if="forumPostsTags[post.id] && forumPostsTags[post.id].length > 0">
+            <!-- 帖子标签 -->
+            <div class="post-tags" v-if="forumPostsTags[post.id] && forumPostsTags[post.id].length > 0">
             <span
                 v-for="tag in forumPostsTags[post.id]"
                 :key="tag.tagName"
@@ -191,7 +191,7 @@
             >
               {{ tag.tagName }}
             </span>
-          </div>
+            </div>
 
           </div>
 
@@ -516,6 +516,13 @@ export default {
     },
 
     goToUserPosts(userId) {
+      if(localStorage.getItem('userCurrent')){
+      localStorage.removeItem('userCurrent')
+    }
+      if(localStorage.getItem('myCurrent')){
+        localStorage.removeItem('myCurrent')
+      }
+
       localStorage.setItem('searchCurrent', this.current)
       this.$router.push(`/user/${userId}/posts`);
     },

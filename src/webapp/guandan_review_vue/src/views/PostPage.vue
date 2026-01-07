@@ -162,6 +162,9 @@
             </div>
           </div>
 
+
+
+
           <!-- 按钮组 -->
           <div class="form-actions">
             <button type="button" class="btn-cancel" @click="closeMyModal">取消</button>
@@ -308,69 +311,70 @@
         <div v-for="post in forumPosts" :key="post.id" class="post-card">
           <div @click="goToPostDetail(post.id)" class="post-clickable-area">
 
-          <!-- 帖子头部 -->
-          <div class="post-header">
-            <div class="post-author">
-              <img
-                  :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
-                  alt="作者头像"
-                  class="author-avatar"
-              >
-              <div class="author-info">
+            <!-- 帖子头部 -->
+            <div class="post-header">
+              <div class="post-author">
+                <img
+                    :src="post.avatar || 'https://picsum.photos/200/200?random=' + post.id"
+                    alt="作者头像"
+                    class="author-avatar"
+                >
+                <div class="author-info">
+                  <div
+                      class="author-name"
+                      @click="goToUserPosts(post.userId)"
+                      @click.stop
+                  >
+                    {{ post.username }}
+                  </div>
+                  <!-- 修改时间戳显示 -->
+                  <p class="publish-time">{{ formatTime(post.createTime) }}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 帖子标题 -->
+            <div class="post-title-link" >
+              <h2 class="post-title">{{ post.title }}</h2>
+            </div>
+
+
+
+            <!-- 帖子内容预览 - 添加文本截断 -->
+            <div class="post-content">
+              {{ truncateContent(post.content) }}
+            </div>
+
+            <!-- 帖子图片预览 - 在postType为IMAGE时显示 -->
+            <div
+                class="post-images-preview"
+                v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
+            >
+              <div class="post-images-grid">
                 <div
-                    class="author-name"
-                    @click="goToUserPosts(post.userId)"
+                    v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
+                    :key="index"
+                    class="post-image-item"
+                    @click="previewPostImage(post.id, index)"
                     @click.stop
                 >
-                  {{ post.username }}
-                </div>
-                <!-- 修改时间戳显示 -->
-                <p class="publish-time">{{ formatTime(post.createTime) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 帖子标题 -->
-          <div class="post-title-link" >
-            <h2 class="post-title">{{ post.title }}</h2>
-          </div>
-
-
-
-          <!-- 帖子内容预览 - 添加文本截断 -->
-          <div class="post-content">
-            {{ truncateContent(post.content) }}
-          </div>
-
-          <!-- 帖子图片预览 - 在postType为IMAGE时显示 -->
-          <div
-              class="post-images-preview"
-              v-if="post.postType === 'IMAGE' && forumPostsAttachments[post.id] && forumPostsAttachments[post.id].length > 0"
-          >
-            <div class="post-images-grid">
-              <div
-                  v-for="(attachment, index) in forumPostsAttachments[post.id].slice(0,3)"
-                  :key="index"
-                  class="post-image-item"
-                  @click="previewPostImage(post.id, index)"
-                  @click.stop
-              >
-                <img
-                    :src="getPostImagePreview(attachment)"
-                    alt="帖子图片"
-                    class="post-image-thumbnail"
-                />
-                <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
-                  +{{ forumPostsAttachments[post.id].length - 3 }}
+                  <img
+                      :src="getPostImagePreview(attachment)"
+                      alt="帖子图片"
+                      class="post-image-thumbnail"
+                  />
+                  <div class="post-image-count" v-if="index === 2 && forumPostsAttachments[post.id].length > 3">
+                    +{{ forumPostsAttachments[post.id].length - 3 }}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
 
 
-          <!-- 帖子标签 - 移到内容和互动区之间 -->
-          <div class="post-tags" v-if="forumPostsTags[post.id] && forumPostsTags[post.id].length > 0">
+
+            <!-- 帖子标签 - 移到内容和互动区之间 -->
+            <div class="post-tags" v-if="forumPostsTags[post.id] && forumPostsTags[post.id].length > 0">
             <span
                 v-for="tag in forumPostsTags[post.id]"
                 :key="tag.tagName"
@@ -380,7 +384,7 @@
             >
               {{ tag.tagName }}
             </span>
-          </div>
+            </div>
 
           </div>
 
@@ -455,6 +459,7 @@
 
 <script>
 import request from '../utils/request'
+import {ElMessage} from "element-plus";
 
 export default {
   name: 'ForumPage',
@@ -483,9 +488,14 @@ export default {
       maxImageSize: 5 * 1024 * 1024, // 5MB
       maxTotalSize: 20 * 1024 * 1024, // 20MB
       maxImageCount: 9, // 最多9张图片
+      postFiles: [], // 存储上传的文件
+      filePreviews: [], // 存储文件预览的URL
+      maxFileSize: 20 * 1024 * 1024, // 20MB
+      maxFileCount: 10,
       forumPostsTags:{},
       forumLiked:{},
       forumPostsAttachments:{},
+      forumPostsFiles: {},
       tagCount: 8,
       hotTagOptions: [],
       myTagOptions: [],
@@ -547,6 +557,79 @@ export default {
 
   methods: {
 
+    async getPostFiles(postId){
+      try{
+        const response = await request.get(`/api/forum/attachments/post/${postId}`);
+        if(response.code === 200 && response.data !== null){
+          // 过滤出JSON文件
+          const files = response.data.filter(attachment =>
+              attachment.fileType === 'application/json' ||
+              attachment.fileName?.endsWith('.json')
+          );
+
+          if(files.length > 0){
+            return files.map(file => ({
+              id: file.id,
+              name: file.fileName,
+              fileName: file.fileName,
+              size: file.fileSize,
+              fileSize: file.fileSize,
+              url: import.meta.env.VITE_API_BASE_URL + file.fileUrl,
+              type: file.fileType
+            }));
+          }
+        }
+        return [];
+      }catch ( error){
+        console.error('获取帖子文件失败:', error)
+        return [];
+      }
+    },
+    /*
+        downloadFile(file) {
+          if (!file.url) {
+            console.error('文件URL不存在');
+            return;
+          }
+
+          // 创建临时a标签下载
+          const link = document.createElement('a');
+          link.href = file.url;
+          link.download = file.name || file.fileName || 'download.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // 或者使用fetch方式下载（如果需要处理认证）
+          // this.downloadFileWithFetch(file);
+        },
+
+        // 如果URL不是绝对路径，转换为绝对路径
+        getFileUrl(url) {
+          if (!url) return '';
+          if (url.startsWith('http')) return url;
+          return import.meta.env.VITE_API_BASE_URL + url;
+        },*/
+    async downloadFile  (attachmentId,fileName) {
+      try {
+        const response = await request({
+          method: 'GET',
+          url: `/api/forum/attachment/download/${attachmentId}`,
+          responseType: 'blob'
+        })
+        const url = window.URL.createObjectURL(new Blob([response.data]))
+        const link = document.createElement('a')
+        link.href = url
+        link.setAttribute('download', fileName)
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        window.URL.revokeObjectURL(url)
+      } catch (error) {
+        ElMessage.error('文件下载失败：' + (error.message || '网络错误'))
+      }
+    },
+
     getAvatar(avatar){
       return import.meta.env.VITE_API_BASE_URL + avatar
     },
@@ -595,6 +678,12 @@ export default {
     },
 
     goToUserPosts(userId) {
+      if(localStorage.getItem('userCurrent')){
+        localStorage.removeItem('userCurrent')
+      }
+      if(localStorage.getItem('myCurrent')){
+        localStorage.removeItem('myCurrent')
+      }
       localStorage.setItem('current', this.current)
       this.$router.push(`/user/${userId}/posts`);
     },
@@ -812,6 +901,7 @@ export default {
           this.forumPostsTags[post.id] = await this.getPostTags(post.id)
           this.forumLiked[post.id] = await this.checkPostLike(post.id)
           this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id)
+          this.forumPostsFiles[post.id] = await this.getPostFiles(post.id)
           //if(this.forumPostsAttachments[post.id])
         }
         this.myTagOptions = await this.getCreatedTags()
@@ -894,32 +984,32 @@ export default {
         const response = await request.get(`/api/forum/attachments/post/${postId}`);
         if(response.code === 200 && response.data !== null){
 
-            const attachments = [];
-            for(const attachment of response.data){
-             attachments.push(attachment.id)
-              //attachments.push(import.meta.env.VITE_API_BASE_URL+attachment.fileUrl)
-            }
+          const attachments = [];
+          for(const attachment of response.data){
+            attachments.push(attachment.id)
+            //attachments.push(import.meta.env.VITE_API_BASE_URL+attachment.fileUrl)
+          }
 
-            const attachmentsFile = [];
+          const attachmentsFile = [];
 
-            for(const attachmentId of attachments){
+          for(const attachmentId of attachments){
 
-             const getFile = await this.getPostAttachmentsById(attachmentId)
-              attachmentsFile.push(getFile)
+            const getFile = await this.getPostAttachmentsById(attachmentId)
+            attachmentsFile.push(getFile)
 
-            }
+          }
 
 
-            if(attachments.length > 0){
-              return attachmentsFile;
-            }else{
-              //console.log(postId+':附件获取失败')
-              return null;
-            }
+          if(attachments.length > 0){
+            return attachmentsFile;
+          }else{
+            //console.log(postId+':附件获取失败')
+            return null;
+          }
 
 
         }else{
-         // console.log(postId+':帖子无附件')
+          // console.log(postId+':帖子无附件')
           return null;
         }
 
@@ -931,14 +1021,14 @@ export default {
 
     async getPostAttachmentsById(attachmentId){
       try{
-       // console.log("开始获取附件")
+        // console.log("开始获取附件")
         //`/api/forum/attachment/download/${attachmentId}`
         const response = await request({
           method: 'GET',
           url: `/api/forum/attachment/download/${attachmentId}`,
           responseType: 'blob'
         })
-       // console.log("获取到响应")
+        // console.log("获取到响应")
         if(response.data!== null ){
           return response.data;//直接返回的是文件
         }else{
@@ -1082,6 +1172,82 @@ export default {
       this.$refs.imageInput.click();
     },
 
+    // 处理文件上传
+    async handleFileUpload(event) {
+      const files = Array.from(event.target.files);
+
+      if (files.length === 0) return;
+
+      // 检查总文件数量
+      const totalCount = this.postFiles.length + files.length;
+      if (totalCount > this.maxFileCount) {
+        alert(`最多只能上传 ${this.maxFileCount} 个文件`);
+        return;
+      }
+
+      // 检查文件大小和类型 - 只允许 JSON
+      const validFiles = [];
+      const errors = [];
+
+      for (const file of files) {
+        // 检查文件类型 - 只允许 JSON
+        const allowedTypes = ['application/json'];
+        const allowedExtensions = ['.json'];
+
+        // 检查文件扩展名
+        const fileExtension = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
+
+        if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+          errors.push(`${file.name} 类型不支持，仅支持 JSON 文件`);
+          continue;
+        }
+
+        // 检查文件大小
+        if (file.size > this.maxFileSize) {
+          errors.push(`${file.name} 超过 20MB 限制`);
+          continue;
+        }
+
+        validFiles.push(file);
+      }
+
+      // 显示错误信息
+      if (errors.length > 0) {
+        alert(errors.join('\n'));
+      }
+
+      if (validFiles.length === 0) return;
+
+      // 计算总大小
+      const newTotalSize = this.postFiles.reduce((sum, file) => sum + file.size, 0) +
+          validFiles.reduce((sum, file) => sum + file.size, 0);
+
+      if (newTotalSize > this.maxTotalSize) {
+        alert(`总大小不能超过 50MB`);
+        return;
+      }
+
+      // 添加有效文件
+      for (const file of validFiles) {
+        const fileInfo = {
+          file: file,
+          //preview: URL.createObjectURL(file),
+          name: file.name,
+          size: file.size,
+          type: file.type
+        };
+
+        this.postFiles.push(fileInfo);
+      }
+
+      console.log('已添加 JSON 文件:', validFiles.map(f => f.name));
+      console.log("文件数量："+this.postFiles.length)
+
+      // 清空 input 的值，以便可以再次选择相同的文件
+      event.target.value = '';
+      this.$forceUpdate();
+    },
+
     // 处理图片上传
     async handleImageUpload(event) {
       const files = Array.from(event.target.files);
@@ -1158,8 +1324,10 @@ export default {
         //alert('部分图片上传失败，请重试');
       } finally {
         this.uploading = false;
+
         // 清空input的值，以便可以再次选择相同的文件
         event.target.value = '';
+
       }
     },
 
@@ -1308,6 +1476,76 @@ export default {
       return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
     },
 
+    // 在 data() 中添加
+    postFiles: [], // 存储上传的文件
+    filePreviews: [], // 存储文件预览的URL
+    uploading: false, // 上传状态
+    maxFileSize: 20 * 1024 * 1024, // 20MB
+    maxTotalSize: 50 * 1024 * 1024, // 50MB
+    maxFileCount: 10, // 最多10个文件
+
+// 在 methods 中添加
+// 触发文件上传
+    triggerFileUpload() {
+      if (this.postFiles.length >= this.maxFileCount) {
+        alert(`最多只能上传 ${this.maxFileCount} 个文件`);
+        return;
+      }
+
+      this.$refs.fileInput.click();
+    },
+
+    // 新增方法：上传文件到单独的接口
+    async uploadFiles(postId) {
+      if (this.postFiles.length === 0) return;
+
+      console.log("开始上传 JSON 文件，数量:", this.postFiles.length);
+      this.uploading = true;
+
+      try {
+        // 假设文件上传接口为: POST /api/forum/attachment/upload/{postId}
+        // 或者根据实际接口调整
+        const formData = new FormData();
+        for (const fileInfo of this.postFiles) {
+          formData.append('files', fileInfo.file);
+        }
+        const uploadUrl = `/api/forum/attachments/${postId}`;
+
+        try{
+          const response = await request.post(uploadUrl, formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data'
+            }
+          });
+        }catch ( error){
+          console.error('文件上传过程中出错:', error);
+        }
+
+        console.log('所有文件上传完成');
+
+      } catch (error) {
+        console.error('文件上传过程中出错:', error);
+        alert('帖子发布成功，但部分文件上传失败');
+      } finally {
+        this.uploading = false;
+      }
+    },
+
+
+
+// 移除文件
+    removeFile(index) {
+      this.postFiles.splice(index, 1);
+    },
+
+
+// 清理文件预览URL的方法
+    cleanupFilePreviews() {
+      // 清空数组
+      this.filePreviews = [];
+    },
+
+
     // 关闭模态框的方法
     closeMyModal() {
       this.showCreateModal = false; // 关闭开关
@@ -1426,6 +1664,10 @@ export default {
           } finally {
             this.uploading = false
           }
+        }
+
+        if(this.postFiles.length>0){
+          await this.uploadFiles(postId)
         }
 
         this.current = 1
@@ -1682,7 +1924,7 @@ export default {
   /* 为了更好的浏览器兼容性 */
   display: -moz-box;
   -moz-box-orient: vertical;
- /* display: box;*/
+  /* display: box;*/
   box-orient: vertical;
 }
 
@@ -2181,6 +2423,219 @@ export default {
   text-align: center;
 }
 
+/* 文件上传区域样式 */
+.file-upload-section {
+  margin: 1rem 0;
+  max-height: none;
+}
+
+.file-upload-area {
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 1rem;
+  background-color: #f8fafc;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.file-upload-area:hover {
+  border-color: #2563eb;
+  background-color: #f0f9ff;
+}
+
+.upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.upload-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #94a3b8;
+}
+
+.upload-text {
+  font-weight: 500;
+  color: #475569;
+  font-size: 1rem;
+}
+
+.upload-hint {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.upload-count {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: #475569;
+}
+
+.add-more-btn {
+  padding: 0.375rem 0.75rem;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.add-more-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+/* 文件预览网格 */
+.file-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.file-preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.file-preview {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: #f1f5f9;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.file-preview:hover {
+  background-color: #e2e8f0;
+}
+
+.file-icon {
+  width: 2rem;
+  height: 2rem;
+  color: #4f46e5;
+  flex-shrink: 0;
+}
+
+.file-type-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  font-size: 0.875rem;
+  color: #475569;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.file-size {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.remove-file-btn {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.remove-file-btn:hover {
+  background: #f87171;
+  color: white;
+  transform: scale(1.1);
+}
+
+.remove-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* 上传状态 */
+.upload-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  color: #2563eb;
+}
+
+.loading-spinner-small {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #e0e7ff;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 上传提示 */
+.upload-tips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background-color: #f0f9ff;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  color: #0369a1;
+  border-left: 3px solid #0ea5e9;
+}
+
+.tip-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .file-preview-grid {
+    grid-template-columns: 1fr;
+    max-height: 250px;
+  }
+}
+
+
 /* 上传状态 */
 .upload-status {
   display: flex;
@@ -2416,6 +2871,128 @@ export default {
   .post-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* 帖子文件附件预览区域 */
+.post-files-preview {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background-color: #f8fafc;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+}
+
+.post-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.post-file-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s ease;
+  cursor: default;
+}
+
+.post-file-item:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.file-icon-wrapper {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  border-radius: 0.375rem;
+}
+
+.file-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #4f46e5;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.file-size {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.download-btn {
+  background: none;
+  border: none;
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  color: #6b7280;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.download-btn:hover {
+  color: #2563eb;
+  background-color: #e0e7ff;
+}
+
+.download-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .post-files-preview {
+    padding: 0.5rem;
+  }
+
+  .post-file-item {
+    padding: 0.375rem 0.5rem;
+  }
+
+  .file-icon-wrapper {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .file-icon {
+    width: 1rem;
+    height: 1rem;
   }
 }
 </style>
