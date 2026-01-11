@@ -1033,7 +1033,7 @@ export default {
           tagNames: []
         };
 
-        const response = await request.get("/api/forum/posts", { params });
+        const response = await request.get("/api/forum/posts", { params: params });
 
         if (response.code === 200) {
           this.posts = response.data.records || [];
@@ -1050,7 +1050,7 @@ export default {
             this.postTags[post.id] = await this.getPostTags(post.id);
             this.forumLiked[post.id] = await this.checkPostLike(post.id);
             this.forumPostsAttachments[post.id] = await this.getPostAttachments(post.id);
-            this.forumPostsFiles[post.id] = await this.getPostFiles(post.id)
+            //this.forumPostsFiles[post.id] = await this.getPostFiles(post.id)
           }
         }
       } catch (error) {
