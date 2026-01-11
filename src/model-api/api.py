@@ -14,7 +14,7 @@ from transformers import (
 )
 
 # 模型路径
-MODEL_PATH = "models/Qwen2.5-7B-Instruct"  
+MODEL_PATH = "models/Qwen_Guan"  
 # 设备配置
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 # guandan格式模板配置

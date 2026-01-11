@@ -13,7 +13,7 @@ from transformers import (
 )
 
 # 模型路径
-MODEL_PATH = "models/Qwen2.5-7B-Instruct"  
+MODEL_PATH = "models/Qwen_Guan"
 DEVICE = "cpu"
 # guandan格式模板配置
 DEFAULT_SYSTEM_PROMPT = (
@@ -188,7 +188,6 @@ if __name__ == "__main__":
         host=API_HOST,
         port=API_PORT,
         reload=False,  
-        # 【修改】根据CPU核心数调整workers（1核设2，2核设4，提升并发）
         workers=2,    
         log_level="info"
     )
