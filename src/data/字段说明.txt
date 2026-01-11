@@ -1,0 +1,65 @@
+牌局记录基础单位为一手，可能是游戏内的一手动作，例如发牌、亮牌等，也可能是玩家的一手出牌动作。
+记录数据里每一手的键为时间戳，值为具体的数据。
+
+字段说明：
+gameType：游戏类型，1掼蛋、2转蛋、3复式掼蛋
+curDiscardList：当前游戏的最新一手出牌
+curRound：当前游戏回合
+opPos：当前游戏应该出牌的玩家位置
+opId：当前游戏应该出牌的玩家id
+curPassList：过牌玩家id集合
+isTribute：是否有进还贡
+gamePeriod：当前游戏阶段，-1准备、0发牌、1出牌、2结算、3亮一张牌、4亮两张牌、5换位
+curLevelPoint：当前级
+maxRound：游戏最大回合
+zhuangPos：庄家位置（第一个出牌的玩家）
+isClickPass：当前动作是否是过牌
+curDiscardPlayer：当前动作的出牌玩家id
+curDiscardType：当前动作的出牌牌型（详见牌型枚举）
+state：游戏状态：0等待 1开局 2进行中 3已结束
+isOver：游戏是否结束
+playerInfo：4名游戏玩家的具体信息
+	teammateId：队友id
+	pos：位置
+	id：玩家id
+	state：玩家状态，0未准备 1已准备 2游戏中 3出完牌结束
+	cardInfo：玩家卡牌信息
+		remainCards：玩家手牌集合（使用可重编码）
+		tributeGetCard：进还贡获得的牌
+		disCardType：出牌牌型（详见牌型枚举）
+		discardList：出牌的牌码（使用唯一编码）
+		remainBrands：玩家手牌的集合（使用唯一编码，根据理牌列做了划分，每一个元素为一个理牌列）
+		remainCardsNum：玩家剩余手牌数量
+
+以下参数，掼蛋模式才有，用于进还贡显示：
+tributeInfo：进还贡信息
+	tributeState：进还贡状态，0:默认 1:进贡状态 2:还贡状态 3:抗贡
+	tributeList：进还贡数据 [[0:进贡者, 1:还贡者]]
+	tributeCardMap：进还贡选牌 [key:playerId, value:card]（使用唯一编码）
+
+
+// 牌型枚举
+    public enum CardType {
+        SINGLE,              // 单张
+        PAIR,                // 对子
+        PAIR_SEQUENCE,       // 3连对(3个连续对子)
+        TRIPLE,              // 三不带
+        TRIPLE_WITH_TWO,     // 三带二
+        TRIPLE_SEQUENCE,     // 三顺(二个连续三张)
+        STRAIGHT,            // 顺子(5张牌)
+        BOMB,                // 通用炸弹
+        FOUR_BOMB,           // 四炸弹
+        FIVE_BOMB,           // 五炸弹
+        SIX_BOMB,            // 六炸弹
+        SEVEN_BOMB,          // 七炸弹
+        EIGHT_BOMB,          // 八炸弹
+        NIME_BOMB,         // 九炸弹(需要癞子补齐)
+        TEN_BOMB,        // 十炸弹(需要癞子补齐)
+        FOUR_KINGS,          // 四王炸
+        ROYAL_FLUSH,         // 同花顺（可选）
+        INVALID,              // 无效牌型
+        NORMAL,             // 常规（用于理牌
+        PASS,               //过牌
+        TRIBUTE,            //进贡
+        RETURN_TRIBUTE      //还贡
+    }

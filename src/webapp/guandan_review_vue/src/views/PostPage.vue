@@ -1555,6 +1555,8 @@ export default {
 
     // 点击"确定"按钮后执行的方法
     async saveAndClose() {
+      // 关闭模态框
+      this.closeMyModal()
       const UID = localStorage.getItem('userId')
 
       const data = {
@@ -1701,9 +1703,6 @@ export default {
         this.newTagName = ''
         this.tagDescription = ''
         this.imagePreviews = []
-
-        // 关闭模态框
-        this.closeMyModal()
       }
     }
   }

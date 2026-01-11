@@ -1687,6 +1687,8 @@ export default {
 
     // 保存帖子
     async saveAndClose() {
+      // 关闭模态框
+      this.closeMyModal()
       const UID = localStorage.getItem('userId')
       const data = {
         userId: UID,
@@ -1786,9 +1788,6 @@ export default {
         this.newTagName = ''
         this.tagDescription = ''
         this.imagePreviews = []
-
-        // 关闭模态框
-        this.closeMyModal()
       }
 
 

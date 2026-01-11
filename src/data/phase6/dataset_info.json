@@ -1,0 +1,33 @@
+{
+  "phase1_rules": {
+    "file_name": "rules.json",
+    "columns": {
+      "prompt": "instruction",
+      "response": "output"
+    }
+  },
+  "phase2_rules": {
+    "file_name": "yazhi.json",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
+  },
+  "phase3_rules": {
+    "file_name": "jubu.json",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
+  },
+  "phase6_rules": {
+    "file_name": "phase6.json",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output"
+    }
+  }
+}

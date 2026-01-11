@@ -58,7 +58,6 @@
                     class="form-input"
                     v-model="searchKeyword"
                     placeholder="输入标题或内容关键词"
-                    @keyup.enter="performSearch"
                 />
               </div>
 
@@ -107,7 +106,7 @@
               <!-- 按钮组 -->
               <div class="form-actions">
                 <button type="button" class="btn-cancel" @click="closeSearchModal">取消</button>
-                <button type="button" class="btn-save" @click="performSearch">搜索</button>
+                <button type="submit" class="btn-save" @click="performSearch">搜索</button>
               </div>
             </form>
           </div>

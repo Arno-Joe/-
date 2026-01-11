@@ -518,6 +518,7 @@ export default {
           this.userInfo.nickname = this.editForm.username;
           this.userInfo.phone = this.editForm.phone;
           this.userInfo.email = this.editForm.email;
+          localStorage.setItem('username', this.userInfo.nickname);
 
           this.showMsg('修改成功！', 'success');
           this.showEditModal = false;
@@ -626,6 +627,7 @@ export default {
           const localData = JSON.parse(localStorage.getItem('user_local_custom_data') || '{}');
           localData.avatar = newAvatarUrl;
           localStorage.setItem('user_local_custom_data', JSON.stringify(localData));
+          localStorage.setItem('avatar', newAvatarUrl);
 
           this.showMsg('头像更换成功！', 'success');
         } else {
