@@ -13,7 +13,7 @@ from transformers import (
 )
 
 # 模型路径
-MODEL_PATH = "models/Qwen_Guan"
+MODEL_PATH = "models/Guan"
 DEVICE = "cpu"
 # guandan格式模板配置
 DEFAULT_SYSTEM_PROMPT = (

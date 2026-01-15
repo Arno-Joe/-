@@ -13,11 +13,12 @@ from transformers import (
     BitsAndBytesConfig  
 )
 
-# 模型路径
-MODEL_PATH = "models/Qwen_Guan"  
-# 设备配置
+# 全局配置
+# 1. 模型路径
+MODEL_PATH = "models/Guan"  
+# 2. 设备配置
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-# guandan格式模板配置
+# 3. guandan格式模板配置
 DEFAULT_SYSTEM_PROMPT = (
     "你是专业的掼蛋棋牌复盘助手，你能够：\n"
     "1. 解答掼蛋规则相关的问题；\n"
@@ -29,7 +30,7 @@ TEMPLATE_SYSTEM = "<|im_start|>system\n{content}<|im_end|>\n"
 TEMPLATE_USER = "<|im_start|>user\n{content}<|im_end|>\n<|im_start|>assistant\n"
 TEMPLATE_ASSISTANT = "{content}<|im_end|>\n"
 STOP_WORDS = ["<|im_end|>"]  # 停止词
-# 推理配置
+# 4. 推理配置
 GEN_CONFIG = GenerationConfig(
     temperature=0.7,
     top_p=0.9,
@@ -38,7 +39,7 @@ GEN_CONFIG = GenerationConfig(
     pad_token_id=None,
     eos_token_id=None
 )
-# API服务配置
+# 5. API服务配置
 API_HOST = "0.0.0.0"  
 API_PORT = 8081          
 
@@ -66,6 +67,7 @@ bnb_config = BitsAndBytesConfig(
 
 # 加载模型和Tokenizer
 def load_model_and_tokenizer() -> (PreTrainedModel, PreTrainedTokenizer):
+    """加载Qwen模型和Tokenizer（纯Transformers实现，无LLaMA Factory依赖）"""
     print(f"[INFO] 加载模型到 {DEVICE}...")
     
     # 加载Tokenizer
@@ -98,25 +100,31 @@ model, tokenizer = load_model_and_tokenizer()
 
 # 手动构造Qwen格式Prompt
 def build_qwen_prompt(query: str, history: List[Dict[str, str]]) -> str:
+    """手动构造符合你guandan模板的Qwen格式Prompt"""
+    # 1. 拼接system部分
     prompt = TEMPLATE_SYSTEM.format(content=DEFAULT_SYSTEM_PROMPT)
     
+    # 2. 拼接历史对话
     for msg in history:
         if msg["role"] == "user":
             prompt += TEMPLATE_USER.format(content=msg["content"])
         elif msg["role"] == "assistant":
             prompt += TEMPLATE_ASSISTANT.format(content=msg["content"])
     
+    # 3. 拼接当前用户输入
     prompt += TEMPLATE_USER.format(content=query)
     
     return prompt
 
 # 数据模型定义
 class ChatRequest(BaseModel):
+    """API请求体"""
     chat_id: str              
     query: str                
     history: Optional[List[Dict[str, str]]] = [] 
 
 class ChatResponse(BaseModel):
+    """API响应体"""
     chat_id: str
     response: str               
     history: List[Dict[str, str]]  
@@ -158,10 +166,13 @@ def generate_response(prompt: str) -> str:
 async def guandan_chat(request: ChatRequest):
     """掼蛋大模型核心对话接口"""
     try:
+        # 1. 构造Qwen格式Prompt
         prompt = build_qwen_prompt(request.query, request.history)
         
+        # 2. 模型推理
         response_text = generate_response(prompt)
         
+        # 3. 更新对话历史
         new_history = request.history + [
             {"role": "user", "content": request.query},
             {"role": "assistant", "content": response_text}
@@ -181,6 +192,7 @@ async def guandan_chat(request: ChatRequest):
 
 @app.get("/api/health")
 async def health_check():
+    """健康检查接口"""
     return {
         "status": "healthy",
         "model_loaded": model is not None,
